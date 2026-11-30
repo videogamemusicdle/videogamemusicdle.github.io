@@ -2119,6 +2119,7 @@ function dFinish(won){
     st.last = D.day; st.lastWon = won;
     LS.set('vgq-dstats', st);
   }
+  try{ window.goatcounter && goatcounter.count({ path:'gunluk-' + (won ? 'bildi' : 'bilemedi'), title:'Günlük #' + D.day, event:true }); }catch(e){}
   dSave(); dStop(); dRender();
 }
 function dAdd(g){
@@ -2165,6 +2166,7 @@ $('dBack').onclick = () => { dStop(); show('home'); if(location.hash) history.re
 async function dOpen(){
   if(dLoading) return; dLoading = true;
   show('daily');
+  if(!dOpen.c){ dOpen.c = 1; try{ window.goatcounter && goatcounter.count({ path:'gunluk-acildi', title:'Günlük mod açıldı', event:true }); }catch(e){} }
   if(location.hash !== '#daily') history.replaceState(null, '', '#daily');
   const day = dDayNo();
   if(!D || D.day !== day){
@@ -2206,5 +2208,6 @@ if(location.hash === '#daily' || location.hash === '#gunluk') dOpen();
 }
 </script>
 <script src="https://www.youtube.com/iframe_api"></script>
+<script data-goatcounter="https://videogamemusicdle.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
