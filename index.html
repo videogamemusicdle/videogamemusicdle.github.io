@@ -1,0 +1,1941 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oyun Müziği Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d1626;--card:#16233a;--line:#26385a;--ink:#eef3ff;--dim:#93a3c2;--acc:#ffc93c;--ok:#3ddc97;--bad:#ff5d6c;--blue:#4fb3ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(circle at 50% -20%,#1d3358 0,var(--bg) 60%) fixed;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;min-height:100vh}
+header{padding:18px 5vw 6px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:14px/1.6 "Press Start 2P",monospace;margin:0;color:var(--acc);letter-spacing:1px}
+h2{margin:0 0 12px;font-size:22px}
+main{max-width:1100px;margin:0 auto;padding:10px 5vw 60px}
+main:has(#game:not(.hidden)){max-width:1700px;padding:8px 2vw 40px}
+#game.grid{grid-template-columns:minmax(0,3fr) minmax(250px,1fr)}
+@media(max-width:800px){#game.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(max-width:800px){.grid,.two{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-weight:600;margin:14px 0 6px}
+small,.dim{color:var(--dim);font-size:14px}
+input,select,textarea{width:100%;background:#0c1524;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:16px Rubik,sans-serif}
+textarea{min-height:180px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row>*{flex:1 1 130px}
+button{min-height:46px;border:0;border-radius:12px;padding:10px 18px;font:600 16px Rubik,sans-serif;cursor:pointer;background:#24385c;color:var(--ink);transition:transform .08s,background .15s}
+button:hover{background:#2d4570}button:active{transform:scale(.97)}
+button.main{background:var(--acc);color:#1a1300}button.main:hover{background:#ffd666}
+button:disabled{opacity:.45;cursor:not-allowed}
+.hidden{display:none!important}
+.msg{color:var(--bad);font-weight:600;min-height:1.4em;margin-top:8px}
+.code{font:clamp(30px,8vw,54px)/1.2 "Press Start 2P",monospace;color:var(--acc);letter-spacing:6px;text-align:center;margin:8px 0 4px}
+#codeIn{text-transform:uppercase;letter-spacing:4px;font-weight:800}
+.plist{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.plist span{background:#0c1524;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:600}
+.plist span.off{opacity:.4}
+.sugg{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:#0c1524;border:1px solid var(--line);border-radius:10px;z-index:30;max-height:270px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.sugg div{padding:10px 12px;cursor:pointer;border-bottom:1px solid #1a2840}
+.sugg div:last-child{border-bottom:0}
+.sugg div.on,.sugg div:hover{background:#24385c}
+.gchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:380px;overflow:auto;padding:2px}
+.gchips button{min-height:34px;padding:5px 12px;border-radius:999px;font:500 14px Rubik,sans-serif;background:#163a2b;border:1px solid #2c6b4c;color:var(--ink)}
+.gchips button:hover{background:#1d4a37}
+.gchips button.off{background:#0c1524;border-color:var(--line);color:var(--dim);text-decoration:line-through}
+.gchips button i{font-style:normal;margin-right:6px}
+/* oyun */
+.stage{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:16/9;border:2px solid var(--line)}
+.stage #yt,.stage iframe{position:absolute;inset:0;width:100%;height:100%}
+.cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(circle at 50% 40%,#22406e,#0b1322 70%);text-align:center;padding:16px;z-index:2}
+.cover.off{display:none}
+.genretag{position:absolute;top:48px;left:50%;transform:translateX(-50%);background:#ffd34d;color:#1a1200;font-weight:700;padding:6px 16px;border-radius:999px;font-size:16px;z-index:5;white-space:nowrap;box-shadow:0 2px 10px #0008}
+.disc{width:min(26vw,120px);aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle,#111 0 3px,#1c1c1c 3px 6px);border:4px solid #333;position:relative;box-shadow:0 10px 40px #0008}
+.disc::after{content:"";position:absolute;inset:36%;border-radius:50%;background:var(--acc)}
+.spin .disc{animation:spin 1.6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin .disc{animation:none}}
+.status{font-size:20px;font-weight:800}
+.bar{height:10px;background:#0c1524;border-radius:99px;overflow:hidden;width:min(80%,420px)}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.pill{background:#0c1524;border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:600}
+.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+@media(max-width:560px){.opts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.opt{min-height:52px;text-align:left;background:#0c1524;border:2px solid var(--line);font-size:15px;padding:8px 12px;line-height:1.25}
+.opt b{color:var(--acc);margin-right:8px}
+.opt.picked{border-color:var(--blue);background:#13305a}
+.opt.right{border-color:var(--ok);background:#0f3a2c}
+.opt.wrong{border-color:var(--bad);background:#3a1620}
+.opt.part{border-color:#e0b020;background:#3a3010}
+.wheelov{position:fixed;inset:0;z-index:50;background:#000d;display:flex;align-items:center;justify-content:center}
+.wheelbox{text-align:center;padding:16px;max-width:92vw}
+.wtitle{font:800 clamp(20px,4vw,30px) Rubik,sans-serif;color:var(--acc);margin-bottom:16px}
+.wheelwrap{position:relative;width:min(80vw,380px);aspect-ratio:1;margin:0 auto}
+.wheel{width:100%;height:100%;border-radius:50%;border:6px solid #ffffff40;transition:transform 4.2s cubic-bezier(.12,.7,.15,1);position:relative;box-shadow:0 10px 40px #0008}
+.wheel span{position:absolute;left:50%;top:50%;transform-origin:0 0;font:700 clamp(12px,2.6vw,15px) Rubik,sans-serif;color:#fff;text-shadow:0 1px 3px #000;white-space:nowrap}
+.wpointer{position:absolute;top:-16px;left:50%;transform:translateX(-50%);border:15px solid transparent;border-top:26px solid var(--acc);z-index:2}
+.wdesc{margin-top:18px;font:700 clamp(17px,3vw,24px) Rubik,sans-serif;min-height:1.6em;color:#fff}
+.result{text-align:center;margin-top:14px;font-size:18px;font-weight:700}
+.result .name{font-size:clamp(24px,5vw,38px);font-weight:800;color:var(--acc);line-height:1.15}
+.hostbar{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.hostbar button{flex:1 1 150px}
+table{width:100%;border-collapse:collapse}
+td{padding:9px 6px;border-bottom:1px solid var(--line)}
+td.n{text-align:right;font-weight:800;font-size:20px;color:var(--acc);white-space:nowrap}
+td.d{text-align:right;color:var(--ok);font-weight:700;width:4.5em;white-space:nowrap}
+tr.me td:first-child{color:var(--blue);font-weight:700}
+.winner{font-size:clamp(28px,6vw,46px);font-weight:800;color:var(--acc);text-align:center;margin:10px 0 20px}
+.unlock{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;background:#000c}
+.unlock button{font-size:20px;padding:16px 26px}
+.vol{display:inline-flex;align-items:center;gap:8px}
+.vol input{width:110px;min-height:0;padding:0;border:0;background:none;accent-color:var(--acc)}
+.vote{margin-top:12px;font-size:15px;font-weight:400;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.vote button{min-height:40px;padding:6px 14px}
+.vote button.on{background:var(--acc);color:#1a1300}
+.alist{margin-top:12px;text-align:left;font-size:16px;font-weight:400}
+.alist div{padding:8px 12px;border-radius:10px;background:#0c1524;margin-top:6px;display:flex;justify-content:space-between;gap:10px}
+.alist div.ok{border-left:4px solid var(--ok)}
+.alist div.no{border-left:4px solid var(--bad)}
+.alist .fix{min-height:30px;padding:3px 10px;font-size:13px;margin-left:8px}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.team{background:#0c1524;border:2px solid var(--line);border-radius:14px;padding:10px 12px;text-align:left}
+.team h3{margin:0 0 6px;font-size:17px}
+.team button{width:100%;min-height:38px;margin-top:8px}
+.tbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.tbar span{border-radius:999px;padding:6px 12px;font-weight:700;background:#0c1524;border:2px solid var(--line)}
+.jbtn{margin-top:10px;width:100%}
+.hint{text-align:center;font:700 22px/1.4 monospace;letter-spacing:3px;color:var(--acc);margin-top:10px;word-break:break-word}
+.opt.elim{opacity:.25;text-decoration:line-through}
+.coverimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scale(1.12);transition:filter .25s linear}
+.cover.withimg{background:#05080f}
+#coverCv{transform:none}
+.cover.withimg .disc{display:none}
+.cover.withimg .status{position:absolute;bottom:12px;left:0;right:0;text-shadow:0 2px 8px #000,0 0 2px #000}
+.cover.withimg .bar{position:absolute;top:12px;left:50%;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<header>
+  <h1>OYUN MÜZİĞİ QUIZ</h1>
+  <span class="dim" id="hdrInfo"></span>
+</header>
+<main>
+
+  <!-- GİRİŞ -->
+  <section id="home">
+    <div class="card" style="margin-bottom:18px">
+      <label for="nameIn" style="margin-top:0">Adın</label>
+      <input id="nameIn" maxlength="16" placeholder="Oyunda görünecek isim">
+    </div>
+    <div class="two">
+      <div class="card">
+        <h2>Odaya katıl</h2>
+        <p class="dim">Arkadaşının ekranındaki 4 harfli kodu yaz.</p>
+        <div class="row">
+          <div><label for="codeIn">Oda kodu</label><input id="codeIn" maxlength="4" placeholder="ABCD" autocomplete="off"></div>
+          <button class="main" id="joinBtn" style="flex:0 0 auto">Katıl</button>
+        </div>
+        <div class="msg" id="joinMsg"></div>
+      </div>
+      <div class="card">
+        <h2>Oda kur</h2>
+        <label for="apiKey">YouTube API anahtarı</label>
+        <input id="apiKey" type="password" placeholder="AIza..." autocomplete="off">
+        <small>Sadece odayı kuran girer, bu tarayıcıda hatırlanır.</small>
+        <div class="row">
+          <div><label for="rounds">Tur</label><select id="rounds"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select></div>
+          <div><label for="listen">Dinleme</label><select id="listen"><option value="5">5 sn</option><option value="10">10 sn</option><option value="15">15 sn</option><option value="20">20 sn</option><option value="30" selected>30 sn</option></select></div>
+          <div><label for="startMode">Başlangıç</label><select id="startMode"><option value="mid" selected>Ortalardan</option><option value="begin">Baştan</option></select></div>
+          <div><label for="mode">Mod</label><select id="mode"><option value="cover" selected>Kapak modu</option></select></div>
+          <div><label for="ansMode">Cevap</label><select id="ansMode"><option value="opts" selected>Şıklı (16 şık)</option><option value="text">Yazarak (şıksız)</option><option value="mix">Karışık (her tur rastgele)</option></select></div>
+          <div><label for="diff">Zorluk</label><select id="diff"><option value="easy">Kolay</option><option value="normal" selected>Normal</option><option value="hard">Zor</option></select></div>
+          <div><label for="theme">Tema</label><select id="theme"><option value="all">Hepsi</option><option value="nintendo">Nintendo</option><option value="retro">Retro (2000 öncesi)</option><option value="fps">FPS / Nişancı</option><option value="rpg">RPG</option><option value="aksiyon">Aksiyon / Macera</option><option value="strateji">Strateji</option><option value="indie">Indie</option><option value="mobil">Mobil</option><option value="yaris">Yarış / Spor / Dövüş</option><option value="turkiye">Türkiye'de çok oynananlar</option></select></div>
+          <div><label for="teams">Takım</label><select id="teams"><option value="0" selected>Yok (herkes tek)</option><option value="2">2 takım</option><option value="3">3 takım</option></select></div>
+          <div><label for="jokers">Joker</label><select id="jokers"><option value="0">Yok</option><option value="1">1 hak</option><option value="2" selected>2 hak</option><option value="3">3 hak</option></select></div>
+        </div>
+        <details id="gDet" style="margin-top:14px">
+          <summary style="cursor:pointer;font-weight:600">Oyun listesi (<span id="gCount"></span>)</summary>
+          <small>Oyunun üstüne tıklayarak aç / kapat. Kapalı oyunlar senin kurduğun odalarda çıkmaz. <span style="color:var(--ok)">●</span> şarkıları hazır, <span style="color:var(--dim)">○</span> şarkısı yok (oyunda YouTube'da aranır).</small>
+          <div class="row" style="margin-top:8px"><input id="gSearch" placeholder="Oyun ara..."><select id="gFilter"><option value="all">Hepsi</option><option value="on">Açık olanlar</option><option value="off">Kapalı olanlar</option><option value="ready">Şarkısı hazır olanlar</option><option value="empty">Şarkısı olmayanlar</option><option value="easy">Kolay moddakiler</option></select></div>
+          <div class="row" style="margin-top:8px"><button type="button" id="gAllOn">Görünenleri aç</button><button type="button" id="gAllOff">Görünenleri kapat</button></div>
+          <div id="gChips" class="gchips"></div>
+          <details style="margin-top:12px">
+            <summary style="cursor:pointer" class="dim">Listeye oyun ekle / çıkar (gelişmiş)</summary>
+            <small>Her satıra bir oyun.</small>
+            <textarea id="gList" style="margin-top:8px"></textarea>
+            <div class="row" style="margin-top:8px"><button id="gSave">Kaydet</button><button id="gReset">Varsayılana dön</button></div>
+          </details>
+        </details>
+        <div class="row" style="margin-top:14px"><button class="main" id="createBtn">Oda kur</button></div>
+        <div class="msg" id="createMsg"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOBİ -->
+  <section id="lobby" class="hidden">
+    <div class="card" style="max-width:640px;margin:0 auto;text-align:center">
+      <div class="dim">Oda kodu</div>
+      <div class="code" id="lobbyCode"></div>
+      <p class="dim">Arkadaşların <b id="siteUrl"></b> adresine girip bu kodu yazsın.</p>
+      <div class="plist" id="lobbyPlayers" style="justify-content:center"></div>
+      <div class="teams hidden" id="teamPick"></div>
+      <p class="dim" id="lobbyWait">Oyunu kuran kişinin başlatması bekleniyor...</p>
+      <div class="hostbar hidden" id="lobbyHost"><button class="main" id="startBtn">Oyunu başlat</button></div>
+      <details id="lobbySet" class="hidden" style="margin-top:12px;text-align:left"><summary style="cursor:pointer;font-weight:600">Oyun ayarları (başlatmadan önce değiştirebilirsin)</summary><div class="row" id="lobbySetRow"></div></details>
+      <p><label class="pill vol">Müzik sesi <input type="range" class="volIn" min="0" max="100" aria-label="Müzik sesi"></label></p>
+      <p><small>Telefonda sessiz modu kapat, sesi aç.</small></p>
+    </div>
+  </section>
+
+  <!-- OYUN -->
+  <section id="game" class="grid hidden">
+    <div>
+      <div class="top">
+        <span class="pill" id="roundLbl">Tur 1/10</span>
+        <label class="pill vol">Ses <input type="range" class="volIn" min="0" max="100" aria-label="Müzik sesi"></label>
+        <span class="pill" id="timeLbl"></span>
+      </div>
+      <div class="stage">
+        <div id="yt"></div>
+        <div class="cover" id="cover">
+          <img class="hidden" id="coverImg" alt="">
+          <canvas class="coverimg hidden" id="coverCv"></canvas>
+          <div class="disc"></div>
+          <div class="genretag hidden" id="genreTag"></div>
+          <div class="status" id="status">Hazırlanıyor...</div>
+          <div class="bar"><i id="barFill"></i></div>
+        </div>
+        <div class="unlock hidden" id="unlock"><button class="main" id="unlockBtn">Sesi açmak için dokun</button></div>
+      </div>
+      <div class="opts" id="opts"></div>
+      <div class="row hidden" id="textBox" style="margin-top:14px"><div style="position:relative"><input id="textIn" placeholder="Oyunun adını yaz" autocomplete="off" maxlength="60"><div id="sugg" class="sugg hidden"></div></div><button class="main" id="textBtn" style="flex:0 0 auto">Gönder</button></div>
+      <div class="hint hidden" id="hintBox"></div>
+      <div class="hint hidden" id="spyBox" style="font-size:18px;letter-spacing:0"></div>
+      <button class="jbtn hidden" id="jokerBtn">Joker</button>
+      <button class="jbtn hidden" id="powBtn"></button>
+      <div class="result hidden" id="result"></div>
+      <div class="hostbar hidden" id="hostBar">
+        <button id="skipBtn">Yanlış şarkı / değiştir</button>
+        <button id="nextBtn">Sonraki tura geç</button>
+        <button id="endBtn">Oyunu bitir</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Puan tablosu</h2>
+      <div class="tbar hidden" id="teamBar"></div>
+      <table><tbody id="board"></tbody></table>
+    </div>
+  </section>
+
+  <!-- SONUÇ -->
+  <section id="end" class="hidden">
+    <div class="card" style="max-width:560px;margin:0 auto">
+      <h2 style="text-align:center">Oyun bitti</h2>
+      <div class="winner" id="winner"></div>
+      <div class="tbar hidden" id="teamFinal" style="justify-content:center"></div>
+      <table><tbody id="finalBoard"></tbody></table>
+      <div class="hostbar"><button class="main hidden" id="againBtn">Aynı odada yeniden oyna</button><button id="leaveBtn">Ana sayfaya dön</button></div>
+    </div>
+  </section>
+  <div id="wheelOv" class="wheelov hidden"><div class="wheelbox"><div class="wtitle" id="wTitle"></div><div class="wheelwrap"><div class="wpointer"></div><div class="wheel" id="wheel"></div></div><div class="wdesc" id="wDesc"></div></div></div>
+</main>
+
+<script>
+/* ===== Dil (TR / EN): Türkçe metinleri ekranda İngilizceye çevirir ===== */
+(() => {
+const LANG = (() => { try{ const v = localStorage.getItem('vgq-lang'); if(v) return JSON.parse(v); }catch(e){} return /^tr/i.test(navigator.language || '') ? 'tr' : 'en'; })();
+window.VGQ_LANG = LANG;
+// Dil düğmesi
+const hb = document.createElement('button');
+hb.id = 'langBtn'; hb.textContent = LANG === 'tr' ? 'English' : 'Türkçe';
+hb.style.cssText = 'min-height:34px;padding:4px 12px;font-size:14px';
+hb.onclick = () => { try{ localStorage.setItem('vgq-lang', JSON.stringify(LANG === 'tr' ? 'en' : 'tr')); }catch(e){} location.reload(); };
+document.querySelector('header').appendChild(hb);
+if(LANG === 'tr') return;
+document.documentElement.lang = 'en'; document.title = 'Video Game Music Quiz';
+const GEN = {'Platform':'Platformer','Aksiyon-macera':'Action-adventure','Açık dünya aksiyon':'Open-world action','Gizlilik':'Stealth','TPS (üçüncü şahıs nişancı)':'TPS (third-person shooter)','Bulmaca':'Puzzle','Strateji':'Strategy','Kule savunma':'Tower defense','Dövüş':'Fighting','Aksiyon':'Action','Yarış':'Racing','Spor':'Sports','Ritim':'Rhythm','Simülasyon':'Simulation','Hayatta kalma':'Survival','Korku':'Horror','Hikâye odaklı macera':'Story-driven adventure','Parti':'Party','Sonsuz koşu':'Endless runner'};
+const TEAM = {'Kırmızı':'Red','Mavi':'Blue','Yeşil':'Green'};
+const POW = {'Gizli kapak':'Hidden cover','Ayna':'Mirror','Casus':'Spy'};
+const EX = {
+'OYUN MÜZİĞİ QUIZ':'GAME MUSIC QUIZ','Adın':'Your name','Oyunda görünecek isim':'Name shown in the game','Odaya katıl':'Join a room','Arkadaşının ekranındaki 4 harfli kodu yaz.':"Enter the 4-letter code from your friend's screen.",'Oda kodu':'Room code','Katıl':'Join','Oda kur':'Create room','YouTube API anahtarı':'YouTube API key','Sadece odayı kuran girer, bu tarayıcıda hatırlanır.':'Only the room creator enters it; remembered in this browser.',
+'Tur':'Rounds','Dinleme':'Listening','Başlangıç':'Start point','Ortalardan':'From the middle','Baştan':'From the start','Mod':'Mode','Kapak modu':'Cover mode','Cevap':'Answer','Şıklı (16 şık)':'Multiple choice (16)','Yazarak (şıksız)':'Typing (no choices)','Karışık (her tur rastgele)':'Mixed (random each round)',
+'Zorluk':'Difficulty','Kolay':'Easy','Normal':'Normal','Zor':'Hard','Tema':'Theme','Hepsi':'All','Retro (2000 öncesi)':'Retro (before 2000)','FPS / Nişancı':'FPS / Shooter','Aksiyon / Macera':'Action / Adventure','Strateji':'Strategy','Mobil':'Mobile','Yarış / Spor / Dövüş':'Racing / Sports / Fighting',"Türkiye'de çok oynananlar":'Popular in Turkey',
+'Takım':'Teams','Yok (herkes tek)':'None (free for all)','2 takım':'2 teams','3 takım':'3 teams','Joker':'Joker','Yok':'None','1 hak':'1 use','2 hak':'2 uses','3 hak':'3 uses',
+'Oyun listesi (':'Game list (','Oyunun üstüne tıklayarak aç / kapat. Kapalı oyunlar senin kurduğun odalarda çıkmaz.':"Click a game to turn it on/off. Turned-off games won't appear in rooms you create.",'şarkıları hazır,':'songs ready,',"şarkısı yok (oyunda YouTube'da aranır).":'no songs yet (searched on YouTube during the game).',
+'Açık olanlar':'Turned on','Kapalı olanlar':'Turned off','Şarkısı hazır olanlar':'With songs','Şarkısı olmayanlar':'Without songs','Kolay moddakiler':'In easy mode','Görünenleri aç':'Turn on visible','Görünenleri kapat':'Turn off visible','Listeye oyun ekle / çıkar (gelişmiş)':'Add / remove games (advanced)','Her satıra bir oyun.':'One game per line.','Kaydet':'Save','Varsayılana dön':'Reset to default','Oyun ara...':'Search games...',
+'Arkadaşların':'Have your friends open','adresine girip bu kodu yazsın.':'and enter this code.','Oyunu kuran kişinin başlatması bekleniyor...':'Waiting for the host to start the game...','Oyunu başlat':'Start game','Oyun ayarları (başlatmadan önce değiştirebilirsin)':'Game settings (you can change them before starting)','Müzik sesi':'Music volume','Telefonda sessiz modu kapat, sesi aç.':'On phones, turn off silent mode and turn the volume up.',
+'Ses':'Volume','Hazırlanıyor...':'Getting ready...','Sesi açmak için dokun':'Tap to enable sound','Oyunun adını yaz':"Type the game's name",'Gönder':'Send','Yanlış şarkı / değiştir':'Wrong song / change','Sonraki tura geç':'Next round','Oyunu bitir':'End game','Puan tablosu':'Scoreboard','Oyun bitti':'Game over','Aynı odada yeniden oyna':'Play again in this room','Ana sayfaya dön':'Back to home',
+'Firebase ayarı eksik':'Firebase settings missing','Bu şarkı bu cihazda açılamadı':"This song couldn't be played on this device",'Önce adını yaz.':'Enter your name first.','Kod 4 harfli olmalı.':'The code must be 4 letters.','Bu kodla bir oda yok.':'No room with this code.','YouTube API anahtarını gir.':'Enter the YouTube API key.','Listede en az 4 oyun olmalı.':'The list needs at least 4 games.',
+'Oyunu yöneten çıktı, artık sen yönetiyorsun':'The host left, you are the host now','Hazır ol...':'Get ready...','Başlıyor...':'Starting...','Dinle ve seç!':'Listen and choose!','Hızlı tur! Sadece 5 saniye':'Fast round! Only 5 seconds','Geride kaldığın için ipucuyla başladın!':"You're behind, so you start with a hint!",'Süre daralıyor, seç!':'Time is running out, choose!','Cevabın alındı':'Answer received','Cevabın alındı, bekleniyor...':'Answer received, waiting...',
+'Şarkı aranıyor...':'Searching for a song...','Lider sensin, şıkların dans ediyor!':"You're the leader, your choices are dancing!",'Sincap modu!':'Chipmunk mode!','Gizli kapak: bu tur kapağı sadece sen görüyorsun!':'Hidden cover: only you can see the cover this round!','Joker kullanıldı (bu turun puanı yarıya iner)':"Joker used (this round's points are halved)",
+'Doğru!':'Correct!','Yanlış':'Wrong','Cevap vermedin':"You didn't answer",'Kimse puan alamadı':'Nobody scored','Henüz kimse yok':'Nobody yet','Bu takımdasın':"You're on this team",'Bu takıma geç':'Join this team','Doğru say':'Mark correct','Yanlış say':'Mark wrong','Bu parça iyi bir seçim miydi?':'Was this a good song pick?','(elle düzeltildi)':'(fixed manually)','(çıktı)':'(left)','Şarkısı yok':'No songs',
+'Sincap modu':'Chipmunk mode','Ayna turu':'Mirror','Gizli kapak':'Hidden cover','Casus':'Spy','+1000 puan':'+1000 points','+2 joker':'+2 jokers','2 tur çift puan':'2× points, 2 rounds'
+};
+const RX = [
+[/^Tur (\d+)\/(\d+)/, 'Round $1/$2'], [/ · ([\d.]+)x puan/, ' · $1x points'], [/ · Hızlı tur/, ' · Fast round'],
+[/^(\d+) sn$/, '$1 s'], [/^(\d+) oyun$/, '$1 games'], [/^(\d+) açık \/ (\d+) oyun$/, '$1 on / $2 games'], [/^(\d+) şarkı hazır$/, '$1 songs ready'],
+[/^Tür: (.+)$/, (m, g) => 'Genre: ' + (GEN[g] || g)],
+[/^Seri doğru! \(%80\)/, 'Series correct! (80%)'], [/^Franchise doğru! \(%60\)/, 'Franchise correct! (60%)'], [/^Doğru!/, 'Correct!'],
+[/ \+(\d+) puan$/, ' +$1 points'], [/^Ayna turu: \+(\d+) puan$/, 'Mirror: +$1 points'], [/^Doğru ama ayna turu: puanın (.+) oyuncusuna gitti$/, 'Correct, but mirror round: your points went to $1'],
+[/^Cevap vermedin, lider cezası: (-?\d+) puan$/, "You didn't answer, leader penalty: $1 points"], [/^Lider cezası: (-?\d+) puan$/, 'Leader penalty: $1 points'],
+[/^\(seri\) /, '(series) '],
+[/^Lanet çarkı (.+) için dönüyor!$/, 'Wheel of Curses spinning for $1!'],
+[/^Lider (.+) bu tur şarkıyı sincap sesiyle \(1\.5x hızlı\) duyacak!$/, "Leader $1 will hear this round's song in chipmunk mode (1.5x speed)!"],
+[/^(.+) "Casus" gücünü kazandı!.*$/, '$1 won the "Spy" power! They can use it in any round to see the leader\'s answer live.'],
+[/^(.+) "Ayna" gücünü kazandı!.*$/, '$1 won the "Mirror" power! When used, the leader\'s points that round go to them.'],
+[/^(.+) "Gizli kapak" gücünü kazandı!.*$/, '$1 won the "Hidden cover" power! When used, only they can see the cover.'],
+[/^(.+) \+1000 puan kazandı!$/, '$1 won +1000 points!'], [/^(.+) \+2 joker kazandı!$/, '$1 won +2 jokers!'], [/^(.+) bu tur ve sonraki tur çift puan alacak!$/, '$1 gets double points this round and the next!'],
+[/^(.+) gizli kapak kullandı, kapağı sadece o görüyor!$/, '$1 used Hidden cover, only they can see the cover!'],
+[/^Ayna: bu tur (.+) ne kazanırsa (.+) alacak!$/, 'Mirror: whatever $1 earns this round goes to $2!'],
+[/^(.+) casus kullandı, liderin \((.+)\) cevabını görecek!$/, "$1 used Spy and will see the leader's ($2) answer!"],
+[/^Casus: (.+) adlı oyuncunun cevabı bekleniyor\.\.\.$/, "Spy: waiting for $1's answer..."], [/^Casus: (.+) "(.*)" yazdı$/, 'Spy: $1 typed "$2"'], [/^Casus: (.+) "(.*)" şıkkını seçti$/, 'Spy: $1 chose "$2"'],
+[/^Gücünü bu tur kullan: (.+)$/, (m, p) => 'Use your power this round: ' + (POW[p] || p)],
+[/^Joker kullan: harf ipucu \((\d+) hak kaldı\)$/, 'Use joker: letter hint ($1 left)'], [/^Joker kullan: (\d+) yanlış şıkkı ele \((\d+) hak kaldı\)$/, 'Use joker: remove $1 wrong choices ($2 left)'],
+[/^Cevabın alındı: (.+)$/, 'Answer received: $1'],
+[/^(Kırmızı|Mavi|Yeşil) takımı kazandı!$/, (m, t) => TEAM[t] + ' team wins!'], [/^(Kırmızı|Mavi|Yeşil) takımı$/, (m, t) => TEAM[t] + ' team'], [/^(Kırmızı|Mavi|Yeşil): (\d+)$/, (m, t, n) => TEAM[t] + ': ' + n],
+[/^Berabere: (.+)$/, 'Tie: $1'], [/^(.+) kazandı!$/, '$1 wins!'],
+[/^Bağlantı hatası: (.*)$/, 'Connection error: $1'], [/^Oda kurulamadı: (.*)$/, "Couldn't create room: $1"], [/^YouTube hatası: (.*)$/, 'YouTube error: $1'],
+[/^Günlük YouTube arama hakkı doldu.*$/, 'Daily YouTube search limit reached. Games played before still work.']
+];
+function tr(s){
+  const t = s.trim(); if(!t || !/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(t)) return null;
+  let out = EX[t];
+  if(out == null){ let x = t, hit = false; for(const [re, rep] of RX){ if(re.test(x)){ x = x.replace(re, rep); hit = true; } } if(hit) out = x; }
+  return out == null || out === t ? null : s.replace(t, out);
+}
+const SKIP = { SCRIPT:1, STYLE:1, TEXTAREA:1 };
+function walk(root){
+  if(root.nodeType === 3){ const p = root.parentNode; if(p && !SKIP[p.nodeName]){ const r = tr(root.nodeValue); if(r != null) root.nodeValue = r; } return; }
+  if(root.nodeType !== 1 || SKIP[root.nodeName]) return;
+  for(const a of ['placeholder','title','aria-label']) if(root.hasAttribute && root.hasAttribute(a)){ const r = tr(root.getAttribute(a)); if(r != null) root.setAttribute(a, r); }
+  for(const c of root.childNodes) walk(c);
+}
+walk(document.body);
+new MutationObserver(ms => { for(const m of ms){
+  if(m.type === 'characterData') walk(m.target);
+  else if(m.type === 'attributes') walk(m.target);
+  else for(const n of m.addedNodes) walk(n);
+} }).observe(document.body, { childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:['placeholder','title','aria-label'] });
+})();
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+{
+/* ===== Firebase ayarı ===== */
+const FB_CONFIG = {
+  databaseURL: "https://balmy-runner-515917-r5-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "balmy-runner-515917-r5"
+};
+
+/* ===== YouTube API anahtarı: aşağıdaki iki tırnağın ARASINA yapıştır ===== */
+const YT_KEY = "AIzaSyBxGaS5QBhSvHK5kswA2jS_b7sg1J6hlko";
+/* ===== İkinci YouTube API anahtarı (ilkinin hakkı bitince kullanılır): iki tırnağın ARASINA yapıştır ===== */
+const YT_KEY2 = "AIzaSyCubd5Lx9PHY_Ll-RumFdcyrbHeQbeHAVo";
+/* ===== Last.fm API anahtarı (sadece "API key", Shared secret DEĞİL): iki tırnağın ARASINA yapıştır ===== */
+const LASTFM_KEY = "5b4442dbeb62e66bd0b9ab78ff914b6d";
+
+const DEFAULT_GAMES = `Super Mario Bros
+Super Mario 64
+Super Mario Galaxy
+Super Mario Odyssey
+The Legend of Zelda Ocarina of Time
+The Legend of Zelda Breath of the Wild
+The Legend of Zelda Tears of the Kingdom
+The Legend of Zelda Majora's Mask
+Tetris
+Pokemon Red and Blue
+Pokemon Gold and Silver
+Pokemon Black and White
+Sonic the Hedgehog
+Sonic Adventure 2
+Mario Kart 8
+Mario Kart Wii
+Super Smash Bros Brawl
+Donkey Kong Country
+Kirby Super Star
+Metroid Prime
+Animal Crossing New Horizons
+Splatoon 2
+Fire Emblem Three Houses
+Final Fantasy VII
+Final Fantasy X
+Final Fantasy XIV
+Final Fantasy VI
+Chrono Trigger
+Kingdom Hearts
+Persona 5
+Persona 4
+NieR Automata
+Undertale
+Deltarune
+Hollow Knight
+Celeste
+Cuphead
+Hades
+Ori and the Blind Forest
+Terraria
+Stardew Valley
+Minecraft
+Shovel Knight
+Dead Cells
+Hotline Miami
+Katana Zero
+Halo
+Halo 3
+Gears of War
+Call of Duty Modern Warfare 2
+Call of Duty Black Ops Zombies
+Battlefield 1
+Doom 2016
+Doom Eternal
+Half-Life 2
+Portal
+Portal 2
+Team Fortress 2
+Counter-Strike Global Offensive
+Left 4 Dead 2
+BioShock
+BioShock Infinite
+Fallout 3
+Fallout 4
+Fallout New Vegas
+The Elder Scrolls V: Skyrim
+The Elder Scrolls IV: Oblivion
+Mass Effect
+Mass Effect 2
+Dragon Age Origins
+The Witcher 3
+Cyberpunk 2077
+Baldur's Gate 3
+Red Dead Redemption
+Red Dead Redemption 2
+GTA San Andreas
+GTA Vice City
+GTA IV
+GTA V
+Max Payne 3
+Mafia
+Assassin's Creed II
+Assassin's Creed Black Flag
+Far Cry 3
+Prince of Persia
+Uncharted 2
+Uncharted 4
+The Last of Us
+The Last of Us Part II
+God of War 2018
+God of War Ragnarok
+Ghost of Tsushima
+Horizon Zero Dawn
+Spider-Man PS4
+Batman Arkham City
+Shadow of the Colossus
+Journey
+Bloodborne
+Dark Souls
+Dark Souls III
+Elden Ring
+Sekiro
+Metal Gear Solid
+Metal Gear Solid 3 Snake Eater
+Metal Gear Rising Revengeance
+Devil May Cry 5
+Resident Evil 4
+Resident Evil 2 Remake
+Silent Hill 2
+Five Nights at Freddy's
+Street Fighter II
+Street Fighter 6
+Mortal Kombat
+Tekken 3
+Tekken 7
+Crash Bandicoot
+Crash Team Racing
+Spyro the Dragon
+Rayman Legends
+Need for Speed Most Wanted
+Need for Speed Underground 2
+Burnout Paradise
+Forza Horizon 4
+Rocket League
+FIFA 14
+Tony Hawk's Pro Skater 2
+Guitar Hero III
+Overwatch
+League of Legends
+Dota 2
+World of Warcraft
+Warcraft III
+StarCraft II
+Diablo II
+Diablo III
+Age of Empires II
+Age of Empires III
+Civilization IV Baba Yetu
+Civilization VI
+Command and Conquer Red Alert
+Heroes of Might and Magic III
+Mount and Blade Warband
+Clash of Clans
+Angry Birds
+Plants vs Zombies
+Fruit Ninja
+Subway Surfers
+Geometry Dash
+Among Us
+Fortnite
+PUBG
+Apex Legends
+Valorant
+Genshin Impact
+Honkai Star Rail
+It Takes Two
+Outer Wilds
+Limbo
+Hyper Light Drifter
+Risk of Rain 2
+Super Meat Boy
+The Binding of Isaac
+Slay the Spire
+Disco Elysium
+Death Stranding
+Halo Reach
+Kingdom Hearts II
+Hollow Knight Silksong
+Lethal Company
+Helldivers 2
+The Sims 2
+SimCity 4
+Pac-Man
+Wii Sports
+Ace Attorney
+Katamari Damacy
+Persona 3 Reload
+Sonic Frontiers
+Bayonetta 2
+Bayonetta 3
+Warframe
+Life is Strange
+Fall Guys
+Monster Hunter Rise
+Frostpunk
+Papers Please
+Mirror's Edge
+Battlefield 4
+Jetpack Joyride
+Little Nightmares II
+Bully
+Destiny 2
+Rainbow Six Siege
+Rome Total War
+Mega Man 3
+Super Mario World
+New Super Mario Bros
+Super Mario Bros 2
+Pokemon Platinum
+Pokemon Sword and Shield
+Kingdom Hearts III
+HuniePop
+Magicka 2
+Kenshi
+Duke Nukem
+Ultima Online
+Final Fantasy VII Remake
+Call of Duty Black Ops
+Call of Duty Black Ops 2
+Kirby's Dream Land
+FIFA 99
+Mega Man 2
+Doom 1993
+Sonic the Hedgehog 3
+Super Metroid
+Donkey Kong Country 2
+Grim Fandango
+Colony
+Age of War
+Strike Force Heroes
+NieR Replicant
+Henry Stickmin
+Hearts of Iron IV
+Europa Universalis IV
+Bloons TD 5
+Electric Man 2
+Medieval II: Total War
+Subnautica
+Half-Life
+Hades II
+Metro 2033
+Metro Last Light
+Metro Exodus
+Clash Royale
+Brawl Stars
+Temple Run
+Ultrakill
+Max Payne
+Call of Duty 4 Modern Warfare
+Titanfall 2
+Balatro
+Clair Obscur: Expedition 33
+Sea of Thieves
+Zula
+Wolfteam
+Albion Online
+Hogwarts Legacy
+Don't Starve Together
+Assassin's Creed Odyssey
+Batman Arkham Asylum
+Borderlands 2
+Castle Crashers
+BattleBlock Theater
+Wuthering Waves
+Crysis 3
+Darksiders II
+Divinity Original Sin 2
+Kingdom Come Deliverance
+The Forest
+Overcooked
+Rust
+Satisfactory
+Factorio
+Hello Neighbor
+Slime Rancher
+Stray
+Superhot
+Valheim
+Worms Armageddon
+Unturned
+Phantom Blade Zero
+Chivalry 2
+Deep Rock Galactic
+Schedule I
+Dispatch
+Rogue Legacy
+Yakuza 0
+Payday 2
+Limbus Company
+Clustertruck
+Plague Inc
+Postal 2
+No More Room in Hell
+R.E.P.O.
+Transformice
+Dying Light
+SpeedRunners
+Barotrauma
+Dinkum
+PICO PARK
+Kingdom Two Crowns
+The Finals
+Ready or Not
+ARK Survival Evolved
+Palworld
+Friday the 13th The Game
+Dungeon Defenders
+Broforce
+Vampire Survivors
+Initial D
+Tomb Raider
+The Walking Dead
+Detroit Become Human
+Heavy Rain
+Beyond Two Souls
+Fahrenheit
+Silkroad Online
+Fireboy and Watergirl
+Happy Wheels
+Bad Ice-Cream
+Gun Mayhem
+Hill Climb Racing
+Candy Crush Saga
+Grounded
+Super Smash Bros Ultimate
+Ori and the Will of the Wisps
+Doki Doki Literature Club
+Black Myth Wukong
+Sly Cooper
+Pikmin
+Ratchet and Clank
+Jak and Daxter
+Prey
+System Shock
+Deus Ex
+Stick War
+Raft Wars
+Metin2
+PES 2013
+Infamous
+Infamous Second Son
+God of War 1
+God of War II
+God of War III
+Deadbolt
+The Long Dark
+Tribes of Midgard
+Blasphemous
+Supraland
+Quantum Break
+Control
+Valiant Hearts
+HighFleet
+Watch Dogs
+Outlast
+STALKER Shadow of Chernobyl
+Bad Piggies
+Oxygen Not Included
+Cult of the Lamb
+Foxhole
+Sumotori Dreams
+Robocraft
+Stick Fight The Game
+Icy Tower
+Days Gone
+PlateUp
+Serious Sam
+LittleBigPlanet
+Company of Heroes 2
+Kingdom Rush
+Jacksmith`;
+
+const $ = id => document.getElementById(id);
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const decode = s => { const t = document.createElement('textarea'); t.innerHTML = s; return t.value; };
+const shuffle = a => { for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const uniq = a => [...new Set(a.map(s=>s.trim()).filter(Boolean))];
+const show = id => { for(const s of ['home','lobby','game','end']) $(s).classList.toggle('hidden', s !== id); };
+
+let volume = LS.get('vgq-vol', 50);
+let pid = LS.get('vgq-pid', null);
+if(!pid){ pid = Math.random().toString(36).slice(2,10); LS.set('vgq-pid', pid); }
+// Eski sürümden kalan kayıtlı oyun listesini bir kez sıfırla (yeni eklenen oyunlar görünsün)
+if(LS.get('vgq-games-v', 0) !== 19){ LS.set('vgq-games', null); LS.set('vgq-games-v', 19); }
+let games = uniq((LS.get('vgq-games', null) || DEFAULT_GAMES).split('\n'));
+// Zorluğa göre oyun havuzu: Kolay = en bilinen oyunlar, Normal = niş olanlar hariç, Zor = hepsi
+const EASY_GAMES = new Set(["Super Mario Bros", "Super Mario 64", "Super Mario Odyssey", "Super Mario Galaxy", "Super Mario World", "New Super Mario Bros", "The Legend of Zelda Ocarina of Time", "The Legend of Zelda Breath of the Wild", "Tetris", "Pokemon Red and Blue", "Sonic the Hedgehog", "Mario Kart 8", "Mario Kart Wii", "Super Smash Bros Brawl", "Donkey Kong Country", "Minecraft", "Undertale", "Hollow Knight", "Cuphead", "Terraria", "Stardew Valley", "Halo", "Call of Duty Modern Warfare 2", "Call of Duty Black Ops Zombies", "Call of Duty Black Ops", "Battlefield 1", "Doom 2016", "Doom Eternal", "Half-Life 2", "Portal", "Portal 2", "Team Fortress 2", "Counter-Strike Global Offensive", "Left 4 Dead 2", "Fallout 4", "The Elder Scrolls V: Skyrim", "The Witcher 3", "Cyberpunk 2077", "Red Dead Redemption 2", "GTA San Andreas", "GTA Vice City", "GTA IV", "GTA V", "Mafia", "Assassin's Creed II", "Assassin's Creed Black Flag", "Far Cry 3", "Prince of Persia", "Uncharted 4", "The Last of Us", "God of War 2018", "Spider-Man PS4", "Elden Ring", "Dark Souls III", "Five Nights at Freddy's", "Mortal Kombat", "Tekken 3", "Crash Bandicoot", "Need for Speed Most Wanted", "Need for Speed Underground 2", "FIFA 14", "League of Legends", "World of Warcraft", "Warcraft III", "Age of Empires II", "Command and Conquer Red Alert", "Heroes of Might and Magic III", "Mount and Blade Warband", "Clash of Clans", "Angry Birds", "Plants vs Zombies", "Fruit Ninja", "Subway Surfers", "Geometry Dash", "Among Us", "Fortnite", "PUBG", "Valorant", "Overwatch", "The Sims 2", "Pac-Man", "Wii Sports", "Jetpack Joyride", "Rocket League", "Street Fighter II", "Fall Guys"]);
+const HARD_GAMES = new Set(["Fire Emblem Three Houses", "Final Fantasy XIV", "Final Fantasy VI", "Chrono Trigger", "Persona 4", "Deltarune", "Shovel Knight", "Katana Zero", "Dragon Age Origins", "Mass Effect", "Shadow of the Colossus", "Journey", "Metal Gear Solid 3 Snake Eater", "Silent Hill 2", "Civilization IV Baba Yetu", "Outer Wilds", "Hyper Light Drifter", "Risk of Rain 2", "Slay the Spire", "Disco Elysium", "Death Stranding", "Hollow Knight Silksong", "Honkai Star Rail", "Ace Attorney", "Katamari Damacy", "Persona 3 Reload", "Kirby Super Star", "Metroid Prime", "Splatoon 2", "Kingdom Hearts II", "Bayonetta 2", "Bayonetta 3", "Frostpunk", "Rome Total War", "Mega Man 2", "Mega Man 3", "Super Mario Bros 2", "Kingdom Hearts III", "HuniePop", "Magicka 2", "Kenshi", "Duke Nukem", "Ultima Online", "Kirby's Dream Land", "FIFA 99", "Super Metroid", "Donkey Kong Country 2", "Grim Fandango", "SimCity 4", "Monster Hunter Rise", "Warframe"]);
+// Seriler: aynı seriden oyunlar aynı soruda şık olarak çıkmaz; yazarak modda serinin herhangi bir oyunu/adı doğru sayılır
+const SERIES = {"Infamous": ["Infamous", "Infamous Second Son"], "Ori": ["Ori and the Blind Forest", "Ori and the Will of the Wisps"], "Smash Bros": ["Super Smash Bros Brawl", "Super Smash Bros Ultimate"], "Super Mario": ["Super Mario Bros", "Super Mario 64", "Super Mario Galaxy", "Super Mario Odyssey", "Super Mario World", "New Super Mario Bros", "Super Mario Bros 2"], "Zelda": ["The Legend of Zelda Ocarina of Time", "The Legend of Zelda Breath of the Wild", "The Legend of Zelda Tears of the Kingdom", "The Legend of Zelda Majora's Mask"], "Pokemon": ["Pokemon Red and Blue", "Pokemon Gold and Silver", "Pokemon Black and White", "Pokemon Platinum", "Pokemon Sword and Shield"], "Sonic": ["Sonic the Hedgehog", "Sonic Adventure 2", "Sonic Frontiers", "Sonic the Hedgehog 3"], "Mario Kart": ["Mario Kart 8", "Mario Kart Wii"], "Donkey Kong Country": ["Donkey Kong Country", "Donkey Kong Country 2"], "Kirby": ["Kirby Super Star", "Kirby's Dream Land"], "Metroid": ["Metroid Prime", "Super Metroid"], "Final Fantasy": ["Final Fantasy VII", "Final Fantasy X", "Final Fantasy XIV", "Final Fantasy VI", "Final Fantasy VII Remake"], "Kingdom Hearts": ["Kingdom Hearts", "Kingdom Hearts II", "Kingdom Hearts III"], "Persona": ["Persona 5", "Persona 4", "Persona 3 Reload"], "Undertale": ["Undertale", "Deltarune"], "Hollow Knight": ["Hollow Knight", "Hollow Knight Silksong"], "Halo": ["Halo", "Halo 3", "Halo Reach"], "Call of Duty": ["Call of Duty 4 Modern Warfare", "Call of Duty Modern Warfare 2", "Call of Duty Black Ops Zombies", "Call of Duty Black Ops", "Call of Duty Black Ops 2"], "Battlefield": ["Battlefield 1", "Battlefield 4"], "Doom": ["Doom 2016", "Doom Eternal", "Doom 1993"], "Portal": ["Portal", "Portal 2"], "BioShock": ["BioShock", "BioShock Infinite"], "Fallout": ["Fallout 3", "Fallout 4", "Fallout New Vegas"], "The Elder Scrolls": ["The Elder Scrolls V: Skyrim", "The Elder Scrolls IV: Oblivion"], "Mass Effect": ["Mass Effect", "Mass Effect 2"], "Red Dead Redemption": ["Red Dead Redemption", "Red Dead Redemption 2"], "GTA": ["GTA San Andreas", "GTA Vice City", "GTA IV", "GTA V"], "Assassin's Creed": ["Assassin's Creed Odyssey", "Assassin's Creed II", "Assassin's Creed Black Flag"], "Uncharted": ["Uncharted 2", "Uncharted 4"], "The Last of Us": ["The Last of Us", "The Last of Us Part II"], "God of War": ["God of War 1", "God of War II", "God of War III", "God of War 2018", "God of War Ragnarok"], "Dark Souls": ["Dark Souls", "Dark Souls III"], "Metal Gear": ["Metal Gear Solid", "Metal Gear Solid 3 Snake Eater", "Metal Gear Rising Revengeance"], "Resident Evil": ["Resident Evil 4", "Resident Evil 2 Remake"], "Street Fighter": ["Street Fighter II", "Street Fighter 6"], "Tekken": ["Tekken 3", "Tekken 7"], "Crash Bandicoot": ["Crash Bandicoot", "Crash Team Racing"], "Need for Speed": ["Need for Speed Most Wanted", "Need for Speed Underground 2"], "FIFA": ["FIFA 14", "FIFA 99"], "Warcraft": ["World of Warcraft", "Warcraft III"], "Diablo": ["Diablo II", "Diablo III"], "Age of Empires": ["Age of Empires II", "Age of Empires III"], "Civilization": ["Civilization IV Baba Yetu", "Civilization VI"], "Mega Man": ["Mega Man 2", "Mega Man 3"], "Bayonetta": ["Bayonetta 2", "Bayonetta 3"], "NieR": ["NieR Automata", "NieR Replicant"], "Total War": ["Medieval II: Total War"], "Hearts of Iron": ["Hearts of Iron IV"], "Europa Universalis": ["Europa Universalis IV"], "Bloons TD": ["Bloons TD 5"], "Electric Man": ["Electric Man 2"], "Half-Life": ["Half-Life", "Half-Life 2"], "Hades": ["Hades", "Hades II"], "Metro": ["Metro 2033", "Metro Last Light", "Metro Exodus"], "Max Payne": ["Max Payne", "Max Payne 3"], "Batman Arkham": ["Batman Arkham Asylum", "Batman Arkham City"]};
+const SERIES_ALIAS = {"Hearts of Iron": ["hoi4", "hoi"], "Europa Universalis": ["eu4"], "Bloons TD": ["btd", "bloons", "bloons tower defense"], "Total War": ["medieval 2 total war", "medieval 2"], "NieR": ["nier"], "Super Mario": ["mario"], "Zelda": ["legend of zelda"], "GTA": ["grand theft auto"], "Call of Duty": ["cod"], "Final Fantasy": ["ff"], "The Elder Scrolls": ["elder scrolls"], "Red Dead Redemption": ["red dead"], "Assassin's Creed": ["assassins creed"], "Need for Speed": ["nfs"], "Donkey Kong Country": ["donkey kong", "dkc"], "Metal Gear": ["metal gear solid", "mgs"], "Resident Evil": ["re"], "Age of Empires": ["aoe"], "Crash Bandicoot": ["crash"], "Pokemon": ["pokémon"], "Warcraft": ["wow"], "Kingdom Hearts": ["kh"], "Civilization": ["civ"]};
+const SERIES_OF = {}; for(const [s, gs] of Object.entries(SERIES)) gs.forEach(g => SERIES_OF[g] = s);
+const seriesKey = g => SERIES_OF[g] || g;
+// Temalar
+const THEMES = {}; for(const [k, gs] of Object.entries({"nintendo": ["Super Smash Bros Ultimate", "Pikmin", "Super Mario Bros", "Super Mario 64", "Super Mario Galaxy", "Super Mario Odyssey", "Super Mario World", "New Super Mario Bros", "Super Mario Bros 2", "The Legend of Zelda Ocarina of Time", "The Legend of Zelda Breath of the Wild", "The Legend of Zelda Tears of the Kingdom", "The Legend of Zelda Majora's Mask", "Pokemon Red and Blue", "Pokemon Gold and Silver", "Pokemon Black and White", "Pokemon Platinum", "Pokemon Sword and Shield", "Mario Kart 8", "Mario Kart Wii", "Super Smash Bros Brawl", "Donkey Kong Country", "Donkey Kong Country 2", "Kirby Super Star", "Kirby's Dream Land", "Metroid Prime", "Super Metroid", "Animal Crossing New Horizons", "Splatoon 2", "Fire Emblem Three Houses", "Wii Sports", "Bayonetta 2", "Bayonetta 3"], "retro": ["Super Mario Bros", "Super Mario 64", "Super Mario World", "Super Mario Bros 2", "The Legend of Zelda Ocarina of Time", "The Legend of Zelda Majora's Mask", "Tetris", "Pokemon Red and Blue", "Pokemon Gold and Silver", "Sonic the Hedgehog", "Sonic the Hedgehog 3", "Donkey Kong Country", "Donkey Kong Country 2", "Kirby Super Star", "Kirby's Dream Land", "Super Metroid", "Final Fantasy VII", "Final Fantasy VI", "Chrono Trigger", "Metal Gear Solid", "Street Fighter II", "Mortal Kombat", "Tekken 3", "Crash Bandicoot", "Crash Team Racing", "Spyro the Dragon", "Tony Hawk's Pro Skater 2", "Diablo II", "Age of Empires II", "Heroes of Might and Magic III", "Command and Conquer Red Alert", "Pac-Man", "Mega Man 2", "Mega Man 3", "Doom 1993", "Grim Fandango", "FIFA 99", "Duke Nukem", "Ultima Online"], "fps": ["STALKER Shadow of Chernobyl", "Serious Sam", "Prey", "System Shock", "Deus Ex", "The Finals", "Ready or Not", "No More Room in Hell", "Payday 2", "Deep Rock Galactic", "Postal 2", "Crysis 3", "Borderlands 2", "Superhot", "Zula", "Wolfteam", "Ultrakill", "Titanfall 2", "Call of Duty 4 Modern Warfare", "Halo", "Halo 3", "Halo Reach", "Call of Duty Modern Warfare 2", "Call of Duty Black Ops Zombies", "Call of Duty Black Ops", "Call of Duty Black Ops 2", "Battlefield 1", "Battlefield 4", "Doom 2016", "Doom Eternal", "Doom 1993", "Metro 2033", "Metro Last Light", "Metro Exodus", "Half-Life", "Half-Life 2", "Portal", "Portal 2", "Team Fortress 2", "Counter-Strike Global Offensive", "Left 4 Dead 2", "BioShock", "BioShock Infinite", "Far Cry 3", "Overwatch", "Valorant", "Apex Legends", "PUBG", "Fortnite", "Destiny 2", "Rainbow Six Siege", "Gears of War", "Duke Nukem", "Helldivers 2", "Metroid Prime"], "rpg": ["Divinity Original Sin 2", "Kingdom Come Deliverance", "Wuthering Waves", "Assassin's Creed Odyssey", "Albion Online", "Hogwarts Legacy", "Clair Obscur: Expedition 33", "Final Fantasy VII", "Final Fantasy X", "Final Fantasy XIV", "Final Fantasy VI", "Final Fantasy VII Remake", "Chrono Trigger", "Kingdom Hearts", "Kingdom Hearts II", "Kingdom Hearts III", "Persona 5", "Persona 4", "Persona 3 Reload", "Fire Emblem Three Houses", "Pokemon Red and Blue", "Pokemon Gold and Silver", "Pokemon Black and White", "Mass Effect", "Mass Effect 2", "Dragon Age Origins", "The Witcher 3", "The Elder Scrolls V: Skyrim", "The Elder Scrolls IV: Oblivion", "Fallout 3", "Fallout 4", "Fallout New Vegas", "Baldur's Gate 3", "Cyberpunk 2077", "Elden Ring", "Dark Souls", "Dark Souls III", "Bloodborne", "Diablo II", "Diablo III", "Genshin Impact", "Honkai Star Rail", "Undertale", "Deltarune", "NieR Automata", "NieR Replicant", "Disco Elysium", "World of Warcraft", "Mount and Blade Warband"], "strateji": ["Company of Heroes 2", "HighFleet", "Foxhole", "Kingdom Rush", "Plague Inc", "Factorio", "Satisfactory", "Worms Armageddon", "Age of Empires II", "Age of Empires III", "Civilization IV Baba Yetu", "Civilization VI", "Command and Conquer Red Alert", "Warcraft III", "StarCraft II", "Heroes of Might and Magic III", "Rome Total War", "Frostpunk", "SimCity 4", "The Sims 2", "Mount and Blade Warband", "Slay the Spire", "Clash of Clans", "Plants vs Zombies", "Dota 2", "League of Legends", "Kenshi", "Hearts of Iron IV", "Europa Universalis IV", "Medieval II: Total War"], "aksiyon": ["Control", "Quantum Break", "Watch Dogs", "Days Gone", "Deadbolt", "LittleBigPlanet", "God of War 1", "God of War II", "God of War III", "Infamous", "Infamous Second Son", "Black Myth Wukong", "Ratchet and Clank", "Jak and Daxter", "Sly Cooper", "Detroit Become Human", "Heavy Rain", "Beyond Two Souls", "Fahrenheit", "Dying Light", "Tomb Raider", "The Walking Dead", "Friday the 13th The Game", "Phantom Blade Zero", "Chivalry 2", "Yakuza 0", "Assassin's Creed Odyssey", "Batman Arkham Asylum", "Darksiders II", "Sea of Thieves", "Hogwarts Legacy", "Max Payne", "God of War 2018", "God of War Ragnarok", "The Last of Us", "The Last of Us Part II", "Uncharted 2", "Uncharted 4", "Spider-Man PS4", "Ghost of Tsushima", "Horizon Zero Dawn", "Shadow of the Colossus", "Bloodborne", "Death Stranding", "Assassin's Creed II", "Assassin's Creed Black Flag", "Prince of Persia", "Batman Arkham City", "Devil May Cry 5", "Bayonetta 2", "Bayonetta 3", "Metal Gear Rising Revengeance", "Sekiro", "Resident Evil 4", "Resident Evil 2 Remake", "Silent Hill 2", "GTA San Andreas", "GTA Vice City", "GTA IV", "GTA V", "Red Dead Redemption", "Red Dead Redemption 2", "Mafia", "Max Payne 3", "Bully", "Sonic Frontiers", "Mirror's Edge", "Little Nightmares II", "Five Nights at Freddy's"], "indie": ["The Long Dark", "Tribes of Midgard", "Blasphemous", "Supraland", "Valiant Hearts", "Oxygen Not Included", "Cult of the Lamb", "Sumotori Dreams", "Robocraft", "Stick Fight The Game", "PlateUp", "Jacksmith", "Icy Tower", "Outlast", "Ori and the Will of the Wisps", "Doki Doki Literature Club", "Grounded", "Fireboy and Watergirl", "Happy Wheels", "Bad Ice-Cream", "Gun Mayhem", "Stick War", "Raft Wars", "Transformice", "SpeedRunners", "Barotrauma", "Dinkum", "PICO PARK", "Kingdom Two Crowns", "Broforce", "Vampire Survivors", "No More Room in Hell", "R.E.P.O.", "Palworld", "ARK Survival Evolved", "Dungeon Defenders", "Unturned", "Deep Rock Galactic", "Schedule I", "Dispatch", "Rogue Legacy", "Limbus Company", "Clustertruck", "Postal 2", "Castle Crashers", "BattleBlock Theater", "Don't Starve Together", "Slime Rancher", "Superhot", "Valheim", "Stray", "Overcooked", "Hello Neighbor", "The Forest", "Rust", "Factorio", "Satisfactory", "Balatro", "Ultrakill", "Undertale", "Deltarune", "Hollow Knight", "Hollow Knight Silksong", "Celeste", "Cuphead", "Hades", "Hades II", "Ori and the Blind Forest", "Terraria", "Stardew Valley", "Minecraft", "Shovel Knight", "Dead Cells", "Hotline Miami", "Katana Zero", "Outer Wilds", "Limbo", "Hyper Light Drifter", "Risk of Rain 2", "Super Meat Boy", "The Binding of Isaac", "Slay the Spire", "Disco Elysium", "Journey", "Lethal Company", "Five Nights at Freddy's", "Papers Please", "Kenshi", "Among Us", "Geometry Dash", "Magicka 2", "HuniePop", "Colony", "Age of War", "Strike Force Heroes", "Henry Stickmin", "Bloons TD 5", "Electric Man 2", "Subnautica"], "mobil": ["Bad Piggies", "Kingdom Rush", "Hill Climb Racing", "Candy Crush Saga", "Plague Inc", "Clash Royale", "Brawl Stars", "Temple Run", "Angry Birds", "Fruit Ninja", "Subway Surfers", "Clash of Clans", "Jetpack Joyride", "Geometry Dash", "Among Us", "PUBG", "Plants vs Zombies", "Pac-Man", "Genshin Impact", "Honkai Star Rail", "Fall Guys", "Tetris"], "yaris": ["Initial D", "PES 2013", "Super Smash Bros Ultimate", "Need for Speed Most Wanted", "Need for Speed Underground 2", "Burnout Paradise", "Forza Horizon 4", "Rocket League", "FIFA 14", "FIFA 99", "Tony Hawk's Pro Skater 2", "Mario Kart 8", "Mario Kart Wii", "Crash Team Racing", "Street Fighter II", "Street Fighter 6", "Tekken 3", "Tekken 7", "Mortal Kombat", "Super Smash Bros Brawl", "Guitar Hero III", "Wii Sports", "Fall Guys"], "turkiye": ["Metin2", "Silkroad Online", "PES 2013", "Zula", "Wolfteam", "Albion Online", "GTA San Andreas", "GTA Vice City", "GTA IV", "GTA V", "Counter-Strike Global Offensive", "Mount and Blade Warband", "Heroes of Might and Magic III", "Age of Empires II", "Command and Conquer Red Alert", "Need for Speed Most Wanted", "Need for Speed Underground 2", "FIFA 14", "Tekken 3", "Warcraft III", "League of Legends", "Half-Life 2", "Prince of Persia", "Mafia", "Max Payne 3", "The Sims 2", "Call of Duty Modern Warfare 2", "Crash Bandicoot", "Fruit Ninja", "Subway Surfers", "Angry Birds", "Minecraft", "PUBG", "Valorant", "Clash of Clans", "Plants vs Zombies", "Pac-Man", "Assassin's Creed II", "Far Cry 3", "Red Dead Redemption 2"]})) THEMES[k] = new Set(gs);
+function gamesFor(diff){
+  const th = THEMES[H.theme];
+  const on = games.filter(g => !OFF.has(g));
+  const base = th ? on.filter(g => th.has(g)) : on;
+  const list = diff === 'easy' ? base.filter(g => EASY_GAMES.has(g)) : diff === 'hard' ? base.slice() : base.filter(g => !HARD_GAMES.has(g));
+  if(list.length >= 8) return list;
+  if(base.length >= 4) return base;
+  return on.length >= 4 ? on : games.slice();
+}
+$('nameIn').value = LS.get('vgq-name', '');
+$('apiKey').value = LS.get('vgq-key', '');
+if(YT_KEY){ const k = $('apiKey'); [k.previousElementSibling, k, k.nextElementSibling].forEach(el => el.classList.add('hidden')); }
+$('siteUrl').textContent = location.host + location.pathname;
+// Oyun aç/kapat: kapalı oyunlar bu tarayıcıda kurulan odalarda çıkmaz
+let OFF = new Set(LS.get('vgq-off', []));
+const READY = {};
+const saveOff = () => LS.set('vgq-off', [...OFF]);
+const visibleGames = () => { const q = norm($('gSearch').value || ''); const f = $('gFilter').value; return games.filter(g => (!q || norm(g).includes(q)) && (f === 'all' || (f === 'on' && !OFF.has(g)) || (f === 'off' && OFF.has(g)) || (f === 'ready' && READY[g] > 0) || (f === 'empty' && READY[g] === 0) || (f === 'easy' && EASY_GAMES.has(g)))); };
+const renderGames = () => {
+  $('gList').value = games.join('\n');
+  $('gCount').textContent = games.filter(g => !OFF.has(g)).length + ' açık / ' + games.length + ' oyun';
+  $('gChips').innerHTML = visibleGames().map(g => { const r = READY[g]; return '<button type="button" data-g="' + esc(g) + '" class="' + (OFF.has(g) ? 'off' : '') + '" title="' + (r > 0 ? r + ' şarkı hazır' : r === 0 ? 'Şarkısı yok' : '') + '"><i style="color:' + (r > 0 ? 'var(--ok)' : 'var(--dim)') + '">' + (r > 0 ? '●' : r === 0 ? '○' : '·') + '</i>' + esc(g) + '</button>'; }).join('');
+};
+$('gChips').onclick = e => { const b = e.target.closest('button[data-g]'); if(!b) return; const g = b.dataset.g; OFF.has(g) ? OFF.delete(g) : OFF.add(g); saveOff(); renderGames(); };
+$('gSearch').oninput = renderGames; $('gFilter').onchange = renderGames;
+$('gAllOn').onclick = () => { visibleGames().forEach(g => OFF.delete(g)); saveOff(); renderGames(); };
+$('gAllOff').onclick = () => { visibleGames().forEach(g => OFF.add(g)); saveOff(); renderGames(); };
+let readyLoaded = false;
+$('gDet').addEventListener('toggle', async () => {
+  if(!$('gDet').open || readyLoaded) return; readyLoaded = true;
+  await Promise.all(games.map(async g => { try{ const v = (await db.ref('tracks/' + gkey(g) + '/items').once('value')).val(); READY[g] = v ? Object.values(v).filter(t => t && t.id && !t.bad).length : 0; }catch(e){} }));
+  renderGames();
+});
+$('gSave').onclick = () => { games = uniq($('gList').value.split('\n')); LS.set('vgq-games', games.join('\n')); renderGames(); };
+$('gReset').onclick = () => { games = uniq(DEFAULT_GAMES.split('\n')); LS.set('vgq-games', null); renderGames(); };
+renderGames();
+
+if(!FB_CONFIG.databaseURL){ $('hdrInfo').textContent = 'Firebase ayarı eksik'; }
+firebase.initializeApp(FB_CONFIG);
+const db = firebase.database();
+let offset = 0;
+db.ref('.info/serverTimeOffset').on('value', s => offset = s.val() || 0);
+const now = () => Date.now() + offset;
+
+/* ===== durum ===== */
+let room = null, code = null, isHost = false;
+let R = { round:null, reveal:null, players:{}, state:null };
+let myAnswer = null, lastKey = '', yt = null, ytReady = false, stopT = null, tickT = null, playWatch = null, unlocked = false;
+// sadece oda kurucusunda
+let H = { pool:[], n:0, total:10, listen:30, startMode:'mid', mode:'cover', ansMode:'opts', diff:'normal', recent:[], game:null, results:[], idx:0, correct:-1, timer:null, nextT:null };
+
+/* ===== YouTube ===== */
+window.onYouTubeIframeAPIReady = () => {
+  yt = new YT.Player('yt', {
+    width:'640', height:'360',
+    playerVars:{ controls:0, disablekb:1, playsinline:1, rel:0, iv_load_policy:3, fs:0 },
+    events:{ onReady:()=>{ ytReady = true; try{ yt.setVolume(volume); }catch(e){} }, onStateChange:onYtState, onError:onYtError }
+  });
+};
+function onYtState(e){
+  if(e.data === YT.PlayerState.PLAYING){ unlocked = true; $('unlock').classList.add('hidden'); }
+}
+function onYtError(){
+  if(isHost && R.state === 'play'){ markBad(H.game, (H.results[H.idx] || {}).id); H.idx++; issueRound(); }
+  else setStatus('Bu şarkı bu cihazda açılamadı');
+}
+$('unlockBtn').onclick = () => { if(yt){ yt.unMute(); yt.playVideo(); } $('unlock').classList.add('hidden'); };
+for(const s of document.querySelectorAll('.volIn')){
+  s.value = volume;
+  s.oninput = () => {
+    volume = +s.value; LS.set('vgq-vol', volume);
+    for(const o of document.querySelectorAll('.volIn')) o.value = volume;
+    try{ yt.setVolume(volume); if(volume > 0) yt.unMute(); }catch(e){}
+  };
+}
+
+async function search(game){
+  const cache = LS.get('vgq-cache2', {});
+  if(cache[game] && cache[game].length) return cache[game];
+  const key = YT_KEY || LS.get('vgq-key','');
+  const q = encodeURIComponent(game + ' music');
+  const r = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&videoCategoryId=10&maxResults=8&q=${q}&key=${encodeURIComponent(key)}`);
+  const j = await r.json();
+  if(j.error){
+    const why = (j.error.errors && j.error.errors[0] && j.error.errors[0].reason) || '';
+    if(why === 'quotaExceeded') throw new Error('Günlük YouTube arama hakkı doldu, yarın sıfırlanır.');
+    throw new Error('YouTube hatası: ' + j.error.message);
+  }
+  const bad = /cover|remix|piano|reaction|guitar|lo-?fi|8.?bit|tutorial|speedrun|gameplay|walkthrough|trailer|review|nightcore|slowed|sped up|ranking|top \d+|meme|tier list|acapella|violin/i;
+  const items = (j.items||[]).map(i => ({ id:i.id.videoId, title:decode(i.snippet.title), ch:decode(i.snippet.channelTitle) }));
+  const good = items.filter(i => !bad.test(i.title));
+  const list = good.concat(items.filter(i => !good.includes(i))).slice(0,6);
+  cache[game] = list; LS.set('vgq-cache2', cache);
+  return list;
+}
+function dropFromCache(game, id){
+  const cache = LS.get('vgq-cache2', {});
+  if(cache[game]){ cache[game] = cache[game].filter(v => v.id !== id); LS.set('vgq-cache2', cache); }
+}
+
+const gkey = g => g.replace(/[.#$\[\]\/]/g, '_');
+function markBad(game, id){ if(id) db.ref('tracks/' + gkey(game) + '/items/' + id + '/bad').set(true); }
+function isoDur(s){ const m = /PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(s || '') || []; return (+m[1]||0)*3600 + (+m[2]||0)*60 + (+m[3]||0); }
+const YT_KEYS = [YT_KEY, YT_KEY2].filter(Boolean);
+let ytKeyIdx = 0;
+// Bir anahtarın hakkı biterse otomatik olarak sıradakine geçer
+async function ytGet(path){
+  for(;;){
+    const key = YT_KEYS[ytKeyIdx] || LS.get('vgq-key','');
+    const j = await (await fetch('https://www.googleapis.com/youtube/v3/' + path + '&key=' + encodeURIComponent(key))).json();
+    if(!j.error) return j;
+    const why = (j.error.errors && j.error.errors[0] && j.error.errors[0].reason) || '';
+    const quota = why === 'quotaExceeded' || why === 'rateLimitExceeded' || /quota/i.test(j.error.message || '');
+    if(quota && ytKeyIdx < YT_KEYS.length - 1){ ytKeyIdx++; continue; }
+    if(quota) throw new Error('Günlük YouTube arama hakkı doldu, saat 10:00\'da sıfırlanır. Daha önce çalınan oyunlar yine çalışır.');
+    throw new Error('YouTube hatası: ' + j.error.message);
+  }
+}
+// Önce resmi albümden, olmazsa tek tek video aramasından parça havuzu kurar
+// Deezer'dan oyunun resmi soundtrack albümünü ve en popüler parçalarını bulur (YouTube hakkı harcamaz)
+function dzGet(path){
+  return new Promise((res, rej) => {
+    const cb = 'dz' + Math.random().toString(36).slice(2), s = document.createElement('script');
+    const done = () => { clearTimeout(t); delete window[cb]; s.remove(); };
+    const t = setTimeout(() => { done(); rej(new Error('Deezer zaman aşımı')); }, 8000);
+    window[cb] = d => { done(); res(d); };
+    s.onerror = () => { done(); rej(new Error('Deezer yüklenemedi')); };
+    s.src = 'https://api.deezer.com/' + path + (path.includes('?') ? '&' : '?') + 'output=jsonp&callback=' + cb;
+    document.head.appendChild(s);
+  });
+}
+async function deezerTop(game){
+  const stop = ['of','and','a','to','in','on','for'];
+  const fix = x => (' ' + norm(x) + ' ').replace(/ grand theft auto /g, ' gta ').trim();
+  const sets = [game, ...game.split(':'), game.replace(/\b(19|20)\d\d\b/g, '')].map(x => fix(x).split(' ').filter(w => w && !stop.includes(w))).filter(a => a.length);
+  const gw = new Set(fix(game).split(' '));
+  const common = new Set('original game video soundtrack ost music score official complete deluxe edition vol volume collectors collector from by and of a to version remastered anniversary expanded selections songs song theme themes collection special digital part disc 1 2 3 4'.split(' '));
+  const extra = t => fix(t).split(' ').filter(w => w && !gw.has(w) && !common.has(w)).length;
+  const sequel = t => fix(t).split(' ').some(w => /^\d{1,2}$/.test(w) && !gw.has(w) && !/disc|vol/i.test(t));
+  const bad = /piano|lo-?fi|epic version|\blive\b|netflix|series|season|\bfilm\b|movie|\bfan\b|unofficial|ttrpg|cover|tribute|remix|from "|inspired|orchestral|arrange|8.?bit|metal|acoustic|guitar|cello|violin|lullaby|reimagined|ringtone|karaoke|instrumental version|sleep|relax|study|chill|playlist|hits|greatest|best of|gamer|demo|\bmix\b|medley|jazz|rock version|synthwave|\bmap\b|\bmod\b/i;
+  const a = await dzGet('search/album?q=' + encodeURIComponent(game + ' soundtrack') + '&limit=25');
+  const cands = (a.data || []).filter(x => !bad.test(x.title) && (x.nb_tracks || 0) >= 5)
+    .filter(x => { const h = fix(x.title).split(' '); return sets.some(set => set.every(w => h.includes(w))); })
+    .map(x => ({ x, e:extra(x.title), sc:(/soundtrack|\bost\b|score/i.test(x.title) ? 2 : 0) + (/original/i.test(x.title) ? 1 : 0) - 2.5 * extra(x.title) - (sequel(x.title) ? 3 : 0) + Math.min(1, (x.nb_tracks || 0) / 30) }))
+    .sort((p,q) => q.sc - p.sc);
+  let al = null;
+  for(const c of cands.filter(c => c.e <= 2).slice(0, 4)){
+    const info = await dzGet('album/' + c.x.id);
+    if((info.fans || 0) >= 100){ al = c.x; break; }
+  }
+  if(!al) return null;
+  const t = await dzGet('album/' + al.id + '/tracks?limit=200');
+  const tracks = (t.data || []).sort((x,y) => (y.rank || 0) - (x.rank || 0)).slice(0, 12).map(x => ({ title:x.title, rank:x.rank || 0 }));
+  return tracks.length ? { album:al.title, artist:(al.artist && al.artist.name) || '', tracks } : null;
+}
+window.__vgqDz = async list => { const o = {}; for(const g of list){ try{ const d = await deezerTop(g); o[g] = d ? [d.album + ' — ' + d.artist, ...d.tracks.slice(0, 6).map(t => t.title)] : 'BULUNAMADI'; }catch(e){ o[g] = 'HATA ' + e.message; } } return o; };
+// Last.fm: Deezer'da olmayan oyunlar için resmi soundtrack'i ve parçaların dinleyici sayısını bulur
+async function lfGet(params){
+  const r = await fetch('https://ws.audioscrobbler.com/2.0/?format=json&autocorrect=1&api_key=' + encodeURIComponent(LASTFM_KEY) + '&' + params);
+  const j = await r.json();
+  if(j.error) throw new Error('Last.fm: ' + j.message);
+  return j;
+}
+async function lastfmTop(game){
+  if(!LASTFM_KEY) return null;
+  const stop = ['of','and','a','to','in','on','for','the'];
+  const fix = x => (' ' + norm(x) + ' ').replace(/ grand theft auto /g, ' gta ').trim();
+  const sets = [game, ...game.split(':'), game.replace(/\b(19|20)\d\d\b/g, '')].map(x => fix(x).split(' ').filter(w => w && !stop.includes(w))).filter(a => a.length);
+  const gw = new Set(fix(game).split(' '));
+  const common = new Set('the original game video soundtrack sound track tracks ost music score official complete deluxe edition vol volume collectors collector from by and of a to version remastered anniversary expanded selections songs song theme themes collection special digital part disc cd 1 2 3 4 legend zelda super nintendo'.split(' '));
+  const extra = t => fix(t).split(' ').filter(w => w && !gw.has(w) && !common.has(w)).length;
+  const sequel = t => fix(t).split(' ').some(w => /^\d{1,2}$/.test(w) && !gw.has(w) && !/disc|vol|cd/i.test(t));
+  const bad = /piano|lo-?fi|epic version|\blive\b|netflix|series|season|\bfilm\b|movie|\bfan\b|unofficial|cover|tribute|remix|inspired|orchestral|orchestra|arrange|8.?bit|metal|acoustic|guitar|cello|violin|lullaby|reimagined|ringtone|karaoke|sleep|relax|study|chill|playlist|hits|greatest|best of|gamer|demo|\bmix\b|medley|jazz|synthwave|reorchestrated|remaster(ed)? by|smooth|\brap\b|arcade player|the themes|from "/i;
+  const seen = new Map();
+  for(const q of [game + ' soundtrack', game + ' original soundtrack', game]){
+    let s; try{ s = await lfGet('method=album.search&limit=30&album=' + encodeURIComponent(q)); }catch(e){ continue; }
+    const arr = (((s.results || {}).albummatches || {}).album) || [];
+    for(const x of arr){ const k = x.artist + '||' + x.name; if(!seen.has(k)) seen.set(k, x); }
+  }
+  const cands = [...seen.values()].filter(x => !bad.test(x.name) && !bad.test(x.artist))
+    .filter(x => { const h = fix(x.name).split(' '); return sets.some(set => set.every(w => h.includes(w))); })
+    .filter(x => extra(x.name) <= 2 && !sequel(x.name))
+    .filter(x => /soundtrack|\bost\b|sound ?track|score|music|bgm|original/i.test(x.name) || fix(x.name) === fix(game))
+    .slice(0, 10);
+  let best = null;
+  for(const c of cands){
+    let info; try{ info = (await lfGet('method=album.getinfo&artist=' + encodeURIComponent(c.artist) + '&album=' + encodeURIComponent(c.name))).album; }catch(e){ continue; }
+    if(!info) continue;
+    let tr = (info.tracks && info.tracks.track) || []; if(!Array.isArray(tr)) tr = [tr];
+    if(tr.length < 5) continue;
+    if(tr.filter(t => /from "|\(from /i.test(t.name)).length > tr.length / 3) continue;
+    const sc = +(info.listeners || 0) * (/soundtrack|\bost\b|sound ?track|score/i.test(c.name) ? 1.3 : 1) * (/original/i.test(c.name) ? 1.2 : 1);
+    if(!best || sc > best.sc) best = { sc, name:info.name, artist:(info.artist && info.artist.name) || info.artist || c.artist, tr, listeners:+(info.listeners || 0) };
+  }
+  if(!best || best.listeners < 100) return await lastfmTracks(game);
+  const list = best.tr.filter(t => !(+t.duration > 0 && +t.duration < 35) && !bad.test(t.name)).slice(0, 60);
+  const out = [];
+  for(let i = 0; i < list.length; i += 6){
+    const part = await Promise.all(list.slice(i, i + 6).map(async t => {
+      const ar = (t.artist && t.artist.name) || best.artist;
+      try{ const j = await lfGet('method=track.getinfo&artist=' + encodeURIComponent(ar) + '&track=' + encodeURIComponent(t.name)); return { title:t.name, rank:+((j.track || {}).listeners || 0) }; }
+      catch(e){ return { title:t.name, rank:0 }; }
+    }));
+    out.push(...part);
+  }
+  const uniq = new Set();
+  const tracks = out.sort((a,b) => b.rank - a.rank).filter(t => { const k = norm(t.title); if(uniq.has(k)) return false; uniq.add(k); return true; }).slice(0, 12);
+  return tracks.length >= 3 ? { album:best.name, artist:best.artist, src:'lastfm', listeners:best.listeners, tracks } : await lastfmTracks(game);
+}
+// Last.fm şarkı aramasıyla parçaları toplar (albümü dağınık olan Nintendo vb. oyunlar için)
+async function lastfmTracks(game){
+  const nz = x => String(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const bad = /piano|lo-?fi|remix|cover|trap|drip|8.?bit|metal|acoustic|guitar|orchestra|version|edit\b|slowed|sped|nightcore|lullaby|epic|meme|parody|mashup|medley|chiptune|jazz|bass ?boost|earrape|1 hour|extended|loop|skit|feat\.|\bmix\b|trailer|gameplay|episode|full song|announcement|reveal|preview|prod\./i;
+  const clean = x => String(x).replace(/\s*[\(\[]\s*(original|from\b)[^\)\]]*[\)\]]/ig, '').replace(/\s*[-–]\s*(original|from\b).*$/i, '').trim();
+  const G = nz(game), m = new Map(), sw = new Map();
+  for(const page of [1, 2]){
+    let s; try{ s = await lfGet('method=track.search&limit=100&page=' + page + '&track=' + encodeURIComponent(game)); }catch(e){ break; }
+    for(const t of (((s.results || {}).trackmatches || {}).track) || []){
+      const n = nz(t.name), a = nz(t.artist); let title = null, swap = false;
+      const fr = t.name.match(/^(.*?)\s*[\(\[]\s*from\s+["“]?([^"”\)\]]+)/i) || t.name.match(/^(.*?)\s*[-–]\s*from\s+["“]?([^"”]+)/i);
+      if(fr && nz(fr[2]).includes(G)) title = fr[1];
+      else if(a.includes(G)) title = t.name;
+      else if(n === G){ title = t.artist; swap = true; }
+      if(!title || bad.test(title) || bad.test(t.name)) continue;
+      title = clean(title); const k = nz(title); if(!k || k === G || k.length < 3) continue;
+      const map = swap ? sw : m, e = map.get(k) || { title, rank:0 }; e.rank += +t.listeners || 0; map.set(k, e);
+    }
+  }
+  for(const [k, e] of sw){ if(m.has(k)) m.get(k).rank += e.rank; }
+  const tracks = [...m.values()].sort((x,y) => y.rank - x.rank).slice(0, 12);
+  const top3 = tracks.slice(0, 3).reduce((s, t) => s + t.rank, 0);
+  const musicy = tracks.slice(0, 5).some(t => /theme|title|menu|main|stage|battle|town|level|world|credits|boss|field|ending|opening|select|results|castle|village|road|circuit|docks|forest|cave/i.test(t.title));
+  if(tracks.length < 3 || top3 < 3000 || !musicy) return null;
+  return { album:game + ' (Last.fm şarkıları)', artist:'', src:'lastfm', listeners:top3, tracks };
+}
+window.__vgqLfm = async list => { const o = {}; for(const g of list){ try{ const d = await lastfmTop(g); o[g] = d ? d.album + ' — ' + d.artist + ' [' + d.listeners + '] :: ' + d.tracks.slice(0, 6).map(t => t.title + ' (' + Math.round(t.rank / 1000) + 'k)').join(' | ') : 'YOK'; }catch(e){ o[g] = 'HATA ' + e.message; } } return o; };
+// Deezer'ı olmayan oyunlar için Last.fm verisini veritabanına kaydeder
+window.__vgqLfmSave = async list => {
+  const out = {};
+  for(const g of list){
+    try{
+      const cur = (await db.ref('tracks/' + gkey(g) + '/dz').once('value')).val();
+      if(cur && cur.album && cur.src !== 'lastfm'){ out[g] = 'DEEZER VAR'; continue; }
+      const d = await lastfmTop(g);
+      await db.ref('tracks/' + gkey(g) + '/dz').set(d || { none:true, lf:true });
+      out[g] = d ? d.album + ' — ' + d.artist + ' [' + d.listeners + '] :: ' + d.tracks.slice(0, 5).map(t => t.title).join(' | ') : 'YOK';
+    }catch(e){ out[g] = 'HATA ' + e.message; }
+  }
+  return out;
+};
+// Deezer parça adı ile YouTube video başlığını eşleştirir
+function trackMatch(track, video){
+  const a = norm(String(track).replace(/\(.*?\)|\[.*?\]/g, ' ')), b = ' ' + norm(video) + ' ';
+  if(a.length < 3) return false;
+  return b.includes(' ' + a + ' ') || lev(a, norm(video)) <= 2;
+}
+async function fetchPool(game, cdz){
+  let dz = null;
+  if(cdz && cdz.album) dz = cdz;
+  else if(!cdz){ try{ dz = await deezerTop(game); }catch(e){} }
+  if(!dz && LASTFM_KEY && !(cdz && cdz.lf)){ try{ dz = await lastfmTop(game); }catch(e){} }
+  return (await fetchPoolPL(game, dz)) || (await fetchPoolSearch(game));
+}
+// Deezer verisini önceden veritabanına kaydeder (YouTube hakkı harcamaz)
+window.__vgqDzSave = async list => {
+  const out = {};
+  for(const g of list){
+    try{
+      const d = await deezerTop(g);
+      await db.ref('tracks/' + gkey(g) + '/dz').set(d || { none:true });
+      out[g] = d ? d.album + ' — ' + d.artist + ' :: ' + d.tracks.slice(0, 5).map(t => t.title).join(' | ') : 'YOK';
+    }catch(e){ out[g] = 'HATA ' + e.message; }
+  }
+  return out;
+};
+// Bir oyunun OST parçalarını video aramasıyla bulur: önce alaka, sonra izlenmeye göre sıralar
+async function fetchPoolSearch(game){
+  const bad = /cover|remix|piano|reaction|guitar|lo-?fi|8.?bit|tutorial|speedrun|gameplay|walkthrough|trailer|review|nightcore|slowed|sped up|ranking|top \d+|meme|tier list|acapella|violin|medley|mashup|parody|extended|hour|\brap\b|lyric|animation|official music video|official video|fan song|movie|pel[ií]cula|evolution|sounds with|beta mix|siivagunner|orchestra|live|concert|vs\.?\b|instruments|\bwhy\b|nostalgic|music disc|new music|motion picture|\bmv\b|visualizer|ringtone|marimba|marble|harder|epic version|smash bros|ranked|entire soundtrack|but it|reacts?\b|asmr|8d audio|music video|lava chicken/i;
+  const ostRe = /\b(ost|soundtrack|theme|music|bgm|score|title screen|main menu|menu|credits|original|volume)\b/i;
+  const stop = ['of','and','a','to','in','on','for'];
+  const fix = x => (' ' + norm(x) + ' ').replace(/ grand theft auto /g, ' gta ').trim();
+  const sets = [game, ...game.split(':')].map(x => fix(x).split(' ').filter(w => w && !stop.includes(w))).filter(a => a.length);
+  const collect = async q => {
+    const s = await ytGet('search?part=snippet&type=video&videoEmbeddable=true&maxResults=25&q=' + encodeURIComponent(q));
+    const ids = (s.items || []).map(i => i.id.videoId).filter(Boolean);
+    if(!ids.length) return [];
+    const d = await ytGet('videos?part=contentDetails,statistics,snippet&id=' + ids.join(','));
+    return (d.items || []).map(v => ({ id:v.id, title:v.snippet.title, ch:v.snippet.channelTitle, views:+(v.statistics.viewCount || 0), dur:isoDur(v.contentDetails.duration) }))
+      .filter(t => t.dur >= 40 && t.dur <= 900 && !bad.test(t.title) && ostRe.test(t.title))
+      .filter(t => { const h = fix(t.title).split(' '); return sets.some(set => set.every(w => h.includes(w))); });
+  };
+  let list = await collect(game + ' soundtrack OST');
+  if(list.length < 3){ const more = await collect(game + ' music theme'); list = list.concat(more.filter(t => !list.some(x => x.id === t.id))); }
+  list.sort((a,b) => b.views - a.views);
+  const seen = new Set(), items = {};
+  for(const t of list){
+    const k = norm(t.title).slice(0, 25); if(seen.has(k)) continue; seen.add(k);
+    items[t.id] = { ...t, up:0, down:0 };
+    if(Object.keys(items).length >= 6) break;
+  }
+  return Object.keys(items).length ? { items, fetched: firebase.database.ServerValue.TIMESTAMP } : null;
+}
+// Resmi soundtrack albümünü (çalma listesi) bulup en çok dinlenen parçaları alır
+async function fetchPoolPL(game, dz){
+  const stop = ['of','and','a','to','in','on','for'];
+  const fix = x => (' ' + norm(x) + ' ').replace(/ grand theft auto /g, ' gta ').trim();
+  const sets = [game, ...game.split(':')].map(x => fix(x).split(' ').filter(w => w && !stop.includes(w))).filter(a => a.length);
+  const badPl = /cover|remix|piano|lo-?fi|playthrough|walkthrough|gameplay|let'?s play|full game|reaction|guitar|orchestra|8.?bit|rap|best of|top \d+|meme|songs? by|inspired/i;
+  const badTr = /cover|remix|piano|reaction|lo-?fi|nightcore|slowed|sped up|8d audio|trailer|gameplay|lyric|fan ?made/i;
+  const s = await ytGet('search?part=snippet&type=playlist&maxResults=15&q=' + encodeURIComponent(dz && dz.src !== 'lastfm' ? dz.album : game + ' original soundtrack'));
+  const official = p => / - topic$/i.test(p.ch) || /^album/i.test(p.title);
+  const gw = fix(game).split(' ');
+  const sequel = p => fix(p.title).split(' ').some(w => /^\d{1,2}$/.test(w) && !gw.includes(w)) || (/\bpart\b/i.test(p.title) && !/\bpart\b/i.test(game));
+  const pls = (s.items || []).map(i => ({ id:i.id.playlistId, title:decode(i.snippet.title), ch:decode(i.snippet.channelTitle) }))
+    .filter(p => p.id && /soundtrack|\bost\b|album|music|score/i.test(p.title) && !badPl.test(p.title))
+    .filter(p => { const h = fix(p.title).split(' '); return sets.some(set => set.every(w => h.includes(w))); })
+    .sort((a,b) => (sequel(a) - sequel(b)) || (official(b) - official(a)));
+  for(const pl of pls.slice(0, 3)){
+    const it = await ytGet('playlistItems?part=contentDetails&maxResults=50&playlistId=' + pl.id);
+    const ids = (it.items || []).map(x => x.contentDetails && x.contentDetails.videoId).filter(Boolean);
+    if(ids.length < 3) continue;
+    const d = await ytGet('videos?part=contentDetails,statistics,snippet,status&id=' + ids.join(','));
+    const list = (d.items || []).filter(v => !v.status || v.status.embeddable !== false)
+      .map(v => ({ id:v.id, title:v.snippet.title, ch:v.snippet.channelTitle, views:+(v.statistics.viewCount || 0), dur:isoDur(v.contentDetails.duration), src:pl.title }))
+      .filter(t => t.dur >= 40 && t.dur <= 900 && !badTr.test(t.title))
+      .sort((a,b) => b.views - a.views);
+    if(list.length < 3) continue;
+    const items = {};
+    let pick = list.slice(0, 6), how = 'YouTube izlenme';
+    if(dz){
+      const m = [];
+      for(const tr of dz.tracks){ const v = list.find(x => !m.includes(x) && trackMatch(tr.title, x.title)); if(v) m.push(v); if(m.length >= 6) break; }
+      if(m.length >= 3){ pick = m; how = 'Deezer popülerlik'; }
+    }
+    pick.forEach((t, i) => { items[t.id] = { ...t, pri:i, up:0, down:0 }; });
+    return { items, src:pl.title + ' (' + how + ')', fetched: firebase.database.ServerValue.TIMESTAMP };
+  }
+  return null;
+}
+// Bilinen bir albümden (çalma listesi) havuz kurar; arama hakkı harcamaz
+window.__vgqSeed = async (game, plId) => {
+  const badTr = /cover|remix|piano|reaction|lo-?fi|nightcore|slowed|sped up|8d audio|trailer|gameplay|lyric|fan ?made/i;
+  let ids = [], page = '';
+  for(let i = 0; i < 3; i++){
+    const it = await ytGet('playlistItems?part=contentDetails&maxResults=50&playlistId=' + plId + (page ? '&pageToken=' + page : ''));
+    ids = ids.concat((it.items || []).map(x => x.contentDetails && x.contentDetails.videoId).filter(Boolean));
+    page = it.nextPageToken; if(!page) break;
+  }
+  let vids = [];
+  for(let i = 0; i < ids.length; i += 50){ const d = await ytGet('videos?part=contentDetails,statistics,snippet,status&id=' + ids.slice(i, i + 50).join(',')); vids = vids.concat(d.items || []); }
+  const list = vids.filter(v => !v.status || v.status.embeddable !== false)
+    .map(v => ({ id:v.id, title:v.snippet.title, ch:v.snippet.channelTitle, views:+(v.statistics.viewCount || 0), dur:isoDur(v.contentDetails.duration) }))
+    .filter(t => t.dur >= 40 && t.dur <= 900 && !badTr.test(t.title))
+    .sort((a,b) => b.views - a.views).slice(0, 6);
+  if(list.length < 2) return 'YETERSİZ (' + list.length + ')';
+  const items = {}; for(const t of list) items[t.id] = { ...t, up:0, down:0 };
+  await db.ref('tracks/' + gkey(game)).set({ items, pl:plId, fetched: firebase.database.ServerValue.TIMESTAMP });
+  return list.map(t => t.title + '  [' + Math.round(t.views / 1000) + 'k]');
+};
+window.__vgqTest2 = async list => {
+  const out = {};
+  for(const g of list){
+    try{ const f = await fetchPoolPL(g); out[g] = f ? ['ALBÜM: ' + Object.values(f.items)[0].src, ...Object.values(f.items).map(t => t.title + '  [' + t.ch + ', ' + Math.round(t.views / 1000) + 'k]')] : 'BULUNAMADI'; }
+    catch(e){ out[g] = 'HATA: ' + e.message; }
+  }
+  return out;
+};
+window.__vgqTest = async list => {
+  const out = {};
+  for(const g of list){
+    try{ const f = await fetchPool(g); out[g] = f ? [f.src || 'tek tek arama', ...Object.values(f.items).sort((a,b) => (a.pri ?? 99) - (b.pri ?? 99)).map(t => t.title + '  [' + t.ch + ', ' + Math.round(t.views / 1000) + 'k]')] : 'BULUNAMADI'; }
+    catch(e){ out[g] = 'HATA: ' + e.message; }
+  }
+  return out;
+};
+// Ortak veritabanından parça havuzunu getirir, yoksa YouTube'dan doldurur
+async function getPool(game){
+  const ref = db.ref('tracks/' + gkey(game));
+  let d = null;
+  try{ d = (await ref.get()).val(); }catch(e){}
+  const ok = t => t && t.id && !t.bad && ((t.down || 0) - (t.up || 0)) < 3;
+  if(!d || !d.items || !Object.values(d.items).some(ok)){
+    const f = await fetchPool(game, d && d.dz);
+    if(f){ if(d && d.dz) f.dz = d.dz; try{ await ref.set(f); }catch(e){} d = f; }
+    else return [];
+  }
+  return Object.values(d.items).filter(ok);
+}
+// Zorluğa göre ünlü parçalardan birini seçer (en ünlü daha sık gelir)
+function orderPool(pool){
+  if(!pool.length) return [];
+  const n = H.diff === 'easy' ? 2 : H.diff === 'hard' ? 6 : 4;
+  const score = t => (t.pri != null ? 20 - t.pri : Math.log10((t.views || 0) + 10)) + 0.6 * ((t.up || 0) - (t.down || 0));
+  const top = pool.slice().sort((a,b) => score(b) - score(a));
+  let cand = top.slice(0, n).filter(t => !H.recent.includes(t.id));
+  if(!cand.length) cand = top.slice(0, n);
+  let r = Math.random() * cand.reduce((s,_,i) => s + 1/(i+1), 0), pick = cand[0];
+  for(let i=0;i<cand.length;i++){ r -= 1/(i+1); if(r <= 0){ pick = cand[i]; break; } }
+  return [pick, ...top.filter(t => t !== pick)];
+}
+
+// Bazı oyunların Wikipedia sayfası farklı adla duruyor; doğru kapak için elle eşleştirme
+const COVER_WIKI = {"Assassin's Creed Black Flag":"Assassin's Creed IV: Black Flag","Need for Speed Most Wanted":"Need for Speed: Most Wanted (2005 video game)","Call of Duty Black Ops 2":"Call of Duty: Black Ops II","Superhot":"Superhot","PICO PARK":"Pico Park","Fahrenheit":"Fahrenheit (2005 video game)","Doom 2016":"Doom (2016 video game)","Civilization IV Baba Yetu":"Civilization IV","Prey":"Prey (2017 video game)","Prince of Persia":"Prince of Persia: The Sands of Time","Minecraft":"Minecraft","Undertale":"Undertale","Deltarune":"Deltarune","Barotrauma":"Barotrauma (video game)","Rust":"Rust (video game)"};
+async function fetchCover(game, vid){
+  const yt = 'https://i.ytimg.com/vi/' + vid + '/hqdefault.jpg';
+  const cache = LS.get('vgq-covers2', {});
+  if(cache[game] != null) return cache[game] || yt;
+  let url = '';
+  try{
+    const base = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages|description&piprop=thumbnail&pithumbsize=640&pilicense=any&redirects=1';
+    const isGame = d => /game|software/i.test(d || '') && !/soundtrack|album|character|music|song|film|book|novel/i.test(d || '');
+    const nm = x => x.toLowerCase().replace(/video game|\bgame\b/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
+    const pages = async q => { const j = await (await fetch(base + q)).json(); return Object.values((j.query && j.query.pages) || {}); };
+    if(COVER_WIKI[game]){ const p = (await pages('&titles=' + encodeURIComponent(COVER_WIKI[game])))[0]; if(p && p.thumbnail) url = p.thumbnail.source; }
+    else{
+      // önce "Oyun (video game)" / "Oyun" sayfası, sadece açıklaması oyun olan sayfalar kabul
+      let ps = (await pages('&titles=' + encodeURIComponent(game + ' (video game)|' + game))).filter(p => p.thumbnail && isGame(p.description));
+      ps.sort((a, b) => (/\(video game\)/.test(b.title) ? 1 : 0) - (/\(video game\)/.test(a.title) ? 1 : 0));
+      if(!ps.length){ // arama: başlık oyunun adıyla başlamalı, yoksa alakasız sayfa gelir (Raft Wars, Gun Mayhem gibi)
+        const g = nm(game);
+        ps = (await pages('&generator=search&gsrlimit=3&gsrsearch=' + encodeURIComponent(game + ' video game'))).sort((a, b) => a.index - b.index)
+          .filter(p => p.thumbnail && isGame(p.description) && !/soundtrack|music|\(character\)/i.test(p.title) && nm(p.title).startsWith(g));
+      }
+      if(ps[0]) url = ps[0].thumbnail.source;
+    }
+    cache[game] = url; LS.set('vgq-covers2', cache);
+  }catch(e){}
+  return url || yt; // Wikipedia'da yoksa şarkı videosunun kendi kapağı
+}
+
+/* ===== giriş ===== */
+function getName(msgEl){
+  const n = $('nameIn').value.trim();
+  if(!n){ $(msgEl).textContent = 'Önce adını yaz.'; $('nameIn').focus(); return null; }
+  LS.set('vgq-name', n); return n;
+}
+function prime(){ // kullanıcı dokunuşuyla sesi açmayı dene
+  try{ if(yt && yt.unMute) yt.unMute(); }catch(e){}
+}
+$('joinBtn').onclick = async () => {
+  $('joinMsg').textContent = '';
+  const name = getName('joinMsg'); if(!name) return;
+  const c = $('codeIn').value.trim().toUpperCase();
+  if(c.length !== 4){ $('joinMsg').textContent = 'Kod 4 harfli olmalı.'; return; }
+  prime();
+  try{
+    const s = await db.ref('rooms/' + c + '/state').get();
+    if(!s.exists()){ $('joinMsg').textContent = 'Bu kodla bir oda yok.'; return; }
+    await enterRoom(c, name, false);
+  }catch(e){ $('joinMsg').textContent = 'Bağlantı hatası: ' + e.message; }
+};
+$('codeIn').onkeydown = e => { if(e.key === 'Enter') $('joinBtn').click(); };
+$('createBtn').onclick = async () => {
+  $('createMsg').textContent = '';
+  const name = getName('createMsg'); if(!name) return;
+  const key = YT_KEY || $('apiKey').value.trim();
+  if(!key){ $('createMsg').textContent = 'YouTube API anahtarını gir.'; return; }
+  if(games.length < 4){ $('createMsg').textContent = 'Listede en az 4 oyun olmalı.'; return; }
+  if(!YT_KEY) LS.set('vgq-key', key);
+  prime();
+  const letters = 'ABCDEFGHJKLMNPRSTUVYZ';
+  try{
+    let c, tries = 0;
+    do{ c = Array.from({length:4}, () => letters[Math.floor(Math.random()*letters.length)]).join(''); tries++; }
+    while((await db.ref('rooms/' + c + '/state').get()).exists() && tries < 10);
+    H.total = +$('rounds').value; H.listen = +$('listen').value; H.startMode = $('startMode').value; H.mode = $('mode').value; H.ansMode = $('ansMode').value; H.diff = $('diff').value; H.theme = $('theme').value; H.teams = +$('teams').value; H.jokers = +$('jokers').value;
+    await db.ref('rooms/' + c).set({ host:pid, state:'lobby', created:firebase.database.ServerValue.TIMESTAMP, total:H.total, teams:H.teams });
+    await enterRoom(c, name, true);
+  }catch(e){ $('createMsg').textContent = 'Oda kurulamadı: ' + e.message; }
+};
+
+async function enterRoom(c, name, host){
+  code = c; isHost = host; room = db.ref('rooms/' + c);
+  const me = room.child('players/' + pid);
+  const old = (await me.get()).val();
+  await me.set({ name, score: old ? old.score || 0 : 0, online:true, team: old ? old.team || 0 : 0, jk: old ? old.jk || 0 : 0, jb: old ? old.jb || 0 : 0 });
+  me.child('online').onDisconnect().set(false);
+  if(host) room.child('host').set(pid);
+  $('lobbyCode').textContent = c;
+  $('lobbyHost').classList.toggle('hidden', !host);
+  $('lobbySet').classList.toggle('hidden', !host); if(host) buildLobbySettings();
+  $('lobbyWait').classList.toggle('hidden', host);
+  $('hostBar').classList.toggle('hidden', !host);
+  $('againBtn').classList.toggle('hidden', !host);
+  room.child('players').on('value', s => { R.players = s.val() || {}; renderPlayers(); if(R.reveal) onReveal(); hostWatch(); });
+  room.child('host').on('value', s => { R.host = s.val(); hostSync(); });
+  db.ref('.info/connected').on('value', s => { if(s.val()){ me.child('online').set(true); me.child('online').onDisconnect().set(false); } });
+  room.child('wheel').on('value', s => { R.wheel = s.val(); showWheel(R.wheel); });
+  room.child('pow').on('value', s => { R.pow = s.val(); if(R.round && R.state === 'play') applyPow(R.round); updPow(); });
+  room.child('teams').on('value', s => { R.teams = s.val() || 0; renderPlayers(); });
+  room.child('state').on('value', s => { R.state = s.val(); onState(); });
+  room.child('round').on('value', s => { R.round = s.val(); onRound(); });
+  room.child('reveal').on('value', s => { R.reveal = s.val(); onReveal(); });
+  show('lobby');
+}
+
+/* ===== oyunu yöneten çıkarsa devir ===== */
+// Yönetici 4 sn çevrimdışı kalırsa, çevrimiçi oyunculardan id'si en küçük olan yönetimi devralır.
+let hostT = null;
+function hostSync(){
+  if(R.host === pid && !isHost) becomeHost();
+  else if(R.host && R.host !== pid && isHost) loseHost();
+  hostWatch();
+}
+function hostWatch(){
+  if(!room) return;
+  const h = R.players[R.host];
+  if(R.host && h && h.online){ clearTimeout(hostT); hostT = null; return; }
+  if(hostT) return;
+  hostT = setTimeout(() => {
+    hostT = null;
+    const h2 = R.players[R.host]; if(R.host && h2 && h2.online) return;
+    const cand = Object.keys(R.players).filter(id => R.players[id].online).sort()[0];
+    if(cand !== pid) return;
+    room.child('host').transaction(cur => { const p = R.players[cur]; return (!cur || !p || !p.online) ? pid : undefined; });
+  }, 4000);
+}
+async function becomeHost(){
+  isHost = true;
+  const hs = (await room.child('hs').get()).val() || {}, st = hs.set || {};
+  if(R.state == null) R.state = (await room.child('state').get()).val();
+  for(const id of SET_IDS) if(st[id] != null && $(id)) $(id).value = st[id];
+  Object.assign(H, { total:R.round ? R.round.total : H.total }, st);
+  H.n = hs.n || 0; H.game = hs.game || null; H.correct = hs.correct != null ? hs.correct : -1; H.lv = hs.lv || null; H.wheelN = hs.wheelN || 0;
+  H.results = hs.vid ? [{ id:hs.vid, title:hs.title || '', dur:hs.dur || 0 }] : []; H.idx = 0;
+  H.pool = shuffle(gamesFor(H.diff)).filter(g => g !== H.game);
+  $('lobbyHost').classList.remove('hidden'); $('lobbySet').classList.remove('hidden'); buildLobbySettings(); $('lobbyWait').classList.add('hidden');
+  $('hostBar').classList.remove('hidden'); $('againBtn').classList.remove('hidden');
+  clearInterval(H.timer); clearTimeout(H.nextT);
+  if(R.state === 'play' && H.game) H.timer = setInterval(hostCheck, 500);
+  else if(R.state === 'reveal' || (R.state === 'play' && !H.game)) H.nextT = setTimeout(hostNext, 5000);
+  if(R.state === 'play' || R.state === 'reveal') setStatus('Oyunu yöneten çıktı, artık sen yönetiyorsun');
+}
+function loseHost(){
+  isHost = false; clearInterval(H.timer); clearTimeout(H.nextT);
+  for(const id of ['lobbyHost','lobbySet','hostBar','againBtn']) $(id).classList.add('hidden');
+  $('lobbyWait').classList.remove('hidden');
+}
+
+/* ===== ekranlar ===== */
+function ranked(){ return Object.entries(R.players).map(([id,p]) => ({ id, ...p })).sort((a,b) => (b.score||0) - (a.score||0)); }
+// Takımlar
+const TEAMS = [['Kırmızı','#ff5c6c'],['Mavi','#4ea8ff'],['Yeşil','#3ddc97']];
+function teamTotals(){
+  const n = R.teams || 0, t = Array.from({length:n}, (_,i) => ({ i, name:TEAMS[i][0], c:TEAMS[i][1], score:0, members:[] }));
+  for(const p of ranked()){ const k = (p.team || 0) - 1; if(k >= 0 && k < n){ t[k].score += p.score || 0; t[k].members.push(p); } }
+  return t;
+}
+const dot = p => (R.teams && p.team >= 1 && p.team <= R.teams) ? `<span style="color:${TEAMS[p.team-1][1]}">●</span> ` : '';
+const tbar = () => teamTotals().sort((a,b) => b.score - a.score).map(t => `<span style="border-color:${t.c};color:${t.c}">${t.name}: ${t.score}</span>`).join('');
+function renderPlayers(){
+  const list = ranked(), tn = R.teams || 0, myT = (R.players[pid] || {}).team;
+  $('teamPick').classList.toggle('hidden', !tn); $('teamBar').classList.toggle('hidden', !tn); $('teamFinal').classList.toggle('hidden', !tn);
+  if(tn){
+    $('teamPick').innerHTML = teamTotals().map(t => `<div class="team" style="border-color:${myT === t.i+1 ? t.c : 'var(--line)'}"><h3 style="color:${t.c}">${t.name} takımı</h3><div class="dim">${t.members.map(p => esc(p.name)).join(', ') || 'Henüz kimse yok'}</div><button data-t="${t.i+1}" ${myT === t.i+1 ? 'disabled' : ''}>${myT === t.i+1 ? 'Bu takımdasın' : 'Bu takıma geç'}</button></div>`).join('');
+    $('teamBar').innerHTML = $('teamFinal').innerHTML = tbar();
+  }
+  updJoker();
+  $('lobbyPlayers').innerHTML = list.map(p => `<span class="${p.online ? '' : 'off'}">${dot(p)}${esc(p.name)}</span>`).join('');
+  $('board').innerHTML = list.map(p => `<tr class="${p.id === pid ? 'me' : ''}"><td>${dot(p)}${esc(p.name)}${p.online ? '' : ' <small>(çıktı)</small>'}</td><td class="d">${R.reveal && p.last ? (p.last > 0 ? '+' : '') + p.last : ''}</td><td class="n">${p.score||0}</td></tr>`).join('');
+  $('finalBoard').innerHTML = list.map((p,i) => `<tr><td>${i+1}. ${dot(p)}${esc(p.name)}</td><td class="n">${p.score||0}</td></tr>`).join('');
+}
+function onState(){
+  if(R.state === 'lobby'){ clearTimers(); clearEffects(); jokUsedN = -1; for(const k in voted) delete voted[k]; try{ yt.stopVideo(); }catch(e){} lastKey = ''; myAnswer = null; revealedN = -1; $('unlock').classList.add('hidden'); show('lobby'); }
+  else if(R.state === 'play' || R.state === 'reveal') show('game');
+  else if(R.state === 'end'){
+    clearTimers(); try{ yt.stopVideo(); }catch(e){}
+    const list = ranked(), best = list.length ? list[0].score || 0 : 0;
+    const w = list.filter(p => (p.score||0) === best).map(p => p.name);
+    $('winner').textContent = best > 0 ? (w.length > 1 ? 'Berabere: ' + w.join(', ') : w[0] + ' kazandı!') : 'Kimse puan alamadı';
+    if(R.teams){
+      const tt = teamTotals().sort((a,b) => b.score - a.score), tb = tt.length ? tt[0].score : 0, tw = tt.filter(t => t.score === tb);
+      $('winner').textContent = tb > 0 ? (tw.length > 1 ? 'Berabere: ' + tw.map(t => t.name).join(', ') : tw[0].name + ' takımı kazandı!') : 'Kimse puan alamadı';
+    }
+    show('end');
+  }
+}
+function setStatus(t, spin){ $('status').textContent = t; $('cover').classList.toggle('spin', !!spin); }
+function clearTimers(){ clearTimeout(stopT); clearInterval(tickT); clearTimeout(playWatch); }
+
+// Kapağı piksel piksel çizer: q=0 iri pikseller, q=1 net görüntü
+let lastPx = '';
+const PX = [4,5,6,7,8,10,12,14,16,19,22,26,30,36,44,54,70,100,0];
+function drawPixel(q){
+  const img = $('coverImg'), cv = $('coverCv');
+  if(!img.complete || !img.naturalWidth) return;
+  const step = Math.min(PX.length - 1, Math.floor(q * PX.length));
+  const W = cv.clientWidth, Hh = cv.clientHeight; if(!W || !Hh) return;
+  const key = step + ':' + W + ':' + img.src; if(key === lastPx) return; lastPx = key;
+  const dpr = window.devicePixelRatio || 1; cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
+  const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height);
+  const s = Math.min(cv.width / img.naturalWidth, cv.height / img.naturalHeight);
+  const dw = img.naturalWidth * s, dh = img.naturalHeight * s, dx = (cv.width - dw) / 2, dy = (cv.height - dh) / 2;
+  const n = PX[step];
+  if(!n){ ctx.imageSmoothingEnabled = true; ctx.drawImage(img, dx, dy, dw, dh); return; }
+  const t = drawPixel.tmp || (drawPixel.tmp = document.createElement('canvas'));
+  t.width = n; t.height = Math.max(1, Math.round(n * img.naturalHeight / img.naturalWidth));
+  const tc = t.getContext('2d'); tc.imageSmoothingEnabled = true; tc.drawImage(img, 0, 0, t.width, t.height);
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(t, dx, dy, dw, dh);
+}
+function onRound(){
+  const r = R.round; if(!r) return;
+  const key = r.n + ':' + r.videoId;
+  if(key === lastKey) return;
+  lastKey = key; myAnswer = null; clearTimers(); $('genreTag').classList.add('hidden');
+  $('roundLbl').textContent = `Tur ${r.n}/${r.total}` + (r.mult > 1 ? ' · ' + r.mult + 'x puan' : '') + (r.fast ? ' · Hızlı tur' : '');
+  $('result').classList.add('hidden');
+  $('cover').classList.remove('off');
+  $('barFill').style.width = '0';
+  const img = $('coverImg'), useImg = r.mode === 'cover' && r.cover;
+  $('cover').classList.remove('withimg'); $('coverCv').classList.toggle('hidden', !useImg); $('coverCv').style.opacity = '0';
+  if(useImg){ lastPx = ''; img.src = r.cover; }
+  renderOptions();
+  $('hintBox').classList.add('hidden'); updJoker(); clearEffects();
+  const txtMode = r.ansMode === 'text';
+  $('opts').classList.toggle('hidden', txtMode); $('textBox').classList.toggle('hidden', !txtMode);
+  hideSugg(); $('textIn').value = ''; $('textIn').disabled = true; $('textBtn').disabled = true;
+  setStatus('Hazır ol...', true);
+  if(ytReady){ yt.cueVideoById({ videoId:r.videoId, startSeconds:r.start }); }
+  const wait = Math.max(0, r.startAt - now());
+  stopT = setTimeout(() => startListening(r), wait);
+  tickT = setInterval(() => {
+    const left = Math.max(0, Math.ceil((r.deadline - now())/1000));
+    $('timeLbl').textContent = now() < r.startAt ? 'Başlıyor...' : left + ' sn';
+    const p = Math.min(1, Math.max(0, (now() - r.startAt) / (r.listen*1000)));
+    $('barFill').style.width = (p*100) + '%';
+    const L = r.listen * 1000, el = now() - r.startAt;
+    // son 5 sn: oyunun türü ekranda çıkar (hızlı turda yok)
+    if(r.genre && !r.fast && el >= 0 && L - el <= 5000){ $('genreTag').textContent = 'Tür: ' + r.genre; $('genreTag').classList.remove('hidden'); }
+    const pK = curPow(r), wK = !!(pK && pK.res === 'kapak' && pK.who !== pid); // gizli kapak: sadece kullanan oyuncu görür
+    if(wK){ $('cover').classList.remove('withimg'); $('coverCv').style.opacity = '0'; }
+    if(r.mode === 'cover' && r.cover && !wK){
+      const showAt = Math.min(8000, L * 0.27), shown = el >= showAt, ci = $('coverImg');
+      const last = !r.fast && L - el <= Math.min(2000, L * 0.15); // son 2 sn: kapak rahatça tanınır hale gelir
+      const q = Math.min(1, Math.max(0, (el - showAt) / Math.max(1, L - showAt - 1500)));
+      $('cover').classList.toggle('withimg', shown);
+      $('coverCv').style.opacity = shown ? '1' : '0';
+      if(shown) drawPixel(last ? 17.5 / 19 : Math.pow(q, 1.3) * 0.68);
+    }
+    if(left <= 0) clearInterval(tickT);
+  }, 200);
+  applyHelp(r);
+}
+function applyHelp(r){
+  if(!r || !r.help || !r.help[pid]) return;
+  if(r.ansMode === 'text'){ $('hintBox').textContent = r.hint || ''; $('hintBox').classList.remove('hidden'); }
+  else for(const b of $('opts').querySelectorAll('.opt')) if((r.elim || []).includes(+b.dataset.i)){ b.classList.add('elim'); b.disabled = true; }
+}
+function startListening(r){
+  if(R.round !== r || !ytReady) return;
+  try{ yt.seekTo(r.start, true); yt.playVideo(); }catch(e){}
+  setStatus(r.fast ? 'Hızlı tur! Sadece 5 saniye' : r.help && r.help[pid] ? 'Geride kaldığın için ipucuyla başladın!' : 'Dinle ve seç!', true);
+  enableOptions(true);
+  applyEffects(r);
+  playWatch = setTimeout(() => { if(!unlocked || yt.getPlayerState() !== YT.PlayerState.PLAYING) $('unlock').classList.remove('hidden'); }, 2500);
+  stopT = setTimeout(() => { if(!R.reveal || R.reveal.n !== r.n){ try{ yt.pauseVideo(); }catch(e){} setStatus(myAnswer === null ? 'Süre daralıyor, seç!' : 'Cevabın alındı'); } }, r.listen*1000);
+}
+function renderOptions(){
+  const r = R.round;
+  $('opts').innerHTML = r.options.map((g,i) => `<button class="opt" data-i="${i}" disabled><b>${'ABCDEFGHIJKLMNOP'[i]}</b>${esc(g)}</button>`).join('');
+}
+function enableOptions(on){
+  for(const b of $('opts').querySelectorAll('.opt')) b.disabled = !on || myAnswer !== null || b.classList.contains('elim');
+  $('textIn').disabled = $('textBtn').disabled = !on || myAnswer !== null;
+  updJoker();
+  if(on && myAnswer === null && R.round && R.round.ansMode === 'text') $('textIn').focus();
+}
+function sendText(){
+  const r = R.round, v = $('textIn').value.trim();
+  if(!v || !r || myAnswer !== null || now() > r.deadline || (R.reveal && R.reveal.n === r.n)) return;
+  myAnswer = v; enableOptions(false);
+  room.child('answers/' + r.n + '/' + pid).set({ txt:v, t:Math.max(0, now() - r.startAt), j: jokUsedN === r.n ? 1 : 0 });
+  updJoker();
+  setStatus('Cevabın alındı: ' + v, true);
+}
+// Joker: şıklı modda yanlış şıkların çoğunu (12 şıkta 8'ini) eler, şıksız modda harf ipucu verir; o turun puanı yarıya iner
+let jokUsedN = -1;
+// Lanet çarkı: oyunun yarısında sondaki oyuncu için döner. Dans eden şıklar: çift puanlı turlarda liderin şıkları yer değiştirir
+const WHEEL = [['sincap','Sincap modu','#e8505b'],['casus','Casus','#7b61ff'],['ayna','Ayna turu','#1fa376'],['puan','+1000 puan','#d98f12'],['joker','+2 joker','#c94bb5'],['kapak','Gizli kapak','#2a9d8f'],['cift','2 tur çift puan','#5b6ee1']];
+let wheelSeenT = 0, danceT = null, spyRef = null;
+function wheelText(w){ const L = w.leadName, W = w.whoName; return { sincap:'Lider ' + L + ' bu tur şarkıyı sincap sesiyle (1.5x hızlı) duyacak!', dans:'Lider ' + L + ' için bu tur şıklar dans edecek!', casus:W + ' "Casus" gücünü kazandı! İstediği turda kullanıp liderin cevabını canlı görebilir.', ayna:W + ' "Ayna" gücünü kazandı! İstediği turda kullanınca liderin o tur kazandığı puan ona gider.', puan:W + ' +1000 puan kazandı!', joker:W + ' +2 joker kazandı!', kapak:W + ' "Gizli kapak" gücünü kazandı! İstediği turda kullanınca kapağı sadece o görür.', cift:W + ' bu tur ve sonraki tur çift puan alacak!' }[w.res] || ''; }
+function showWheel(w){
+  if(!w || w.t === wheelSeenT || now() - w.t > 12000) return; wheelSeenT = w.t;
+  const el = $('wheel'), k = Math.max(0, WHEEL.findIndex(x => x[0] === w.res)), S = 360 / WHEEL.length;
+  el.style.transition = 'none'; el.style.transform = 'rotate(0deg)';
+  el.style.background = 'conic-gradient(' + WHEEL.map((x, i) => x[2] + ' ' + (i * S) + 'deg ' + ((i + 1) * S) + 'deg').join(',') + ')';
+  el.innerHTML = WHEEL.map((x, i) => '<span style="transform:rotate(' + (i * S + S / 2 - 90) + 'deg) translate(min(8vw,40px),-50%)">' + x[1] + '</span>').join('');
+  $('wTitle').textContent = 'Lanet çarkı ' + w.whoName + ' için dönüyor!'; $('wDesc').textContent = '';
+  $('wheelOv').classList.remove('hidden');
+  requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = ''; el.style.transform = 'rotate(' + (360 * 6 - (k * S + S / 2)) + 'deg)'; }));
+  setTimeout(() => { $('wDesc').textContent = wheelText(w); }, 4300);
+  setTimeout(() => $('wheelOv').classList.add('hidden'), 8200);
+}
+function clearEffects(keepSpy){
+  clearInterval(danceT); danceT = null;
+  for(const b of $('opts').children) b.style.order = '';
+  try{ yt.setPlaybackRate(1); }catch(e){}
+  if(!keepSpy){ if(spyRef){ spyRef.off(); spyRef = null; } $('spyBox').classList.add('hidden'); }
+}
+function applyEffects(r){
+  const w = R.wheel && R.wheel.n === r.n ? R.wheel : null;
+  if(w && w.res === 'sincap' && w.lead === pid){ try{ yt.setPlaybackRate(1.5); }catch(e){} setStatus('Sincap modu!', true); }
+  const dance = r.dance === pid; // son 2 turda, ikinciyle farkı 1000'den fazla olan liderin şıkları dans eder
+  if(dance && r.ansMode !== 'text'){ setStatus('Lider sensin, şıkların dans ediyor!', true); danceT = setInterval(() => { const bs = [...$('opts').children], ord = shuffle(bs.map((_, i) => i)); bs.forEach((b, i) => b.style.order = ord[i]); }, 900); }
+  applyPow(r);
+}
+/* ===== çarktan kazanılan güçler: istenen turda kullanılır ===== */
+const POW_NAME = { kapak:'Gizli kapak', ayna:'Ayna', casus:'Casus' };
+function curPow(r){ return R.pow && r && R.pow.n === r.n ? R.pow : null; }
+function applyPow(r){
+  const p = curPow(r); if(!p) return;
+  if(p.res === 'kapak') setStatus(p.who === pid ? 'Gizli kapak: bu tur kapağı sadece sen görüyorsun!' : p.whoName + ' gizli kapak kullandı, kapağı sadece o görüyor!', true);
+  if(p.res === 'ayna') setStatus('Ayna: bu tur ' + p.leadName + ' ne kazanırsa ' + p.whoName + ' alacak!', true);
+  if(p.res === 'casus' && p.who !== pid) setStatus(p.whoName + ' casus kullandı, liderin (' + p.leadName + ') cevabını görecek!', true);
+  if(p.res === 'casus' && p.who === pid && !spyRef){
+    $('spyBox').textContent = 'Casus: ' + p.leadName + ' adlı oyuncunun cevabı bekleniyor...'; $('spyBox').classList.remove('hidden');
+    spyRef = room.child('answers/' + r.n + '/' + p.lead);
+    spyRef.on('value', s => { const a = s.val(); if(a) $('spyBox').textContent = 'Casus: ' + p.leadName + (a.txt != null ? ' "' + a.txt + '" yazdı' : ' "' + r.options[a.i] + '" şıkkını seçti'); });
+  }
+}
+function updPow(){
+  const b = $('powBtn'), r = R.round, me = (R.players || {})[pid] || {};
+  const show = !!me.pw && !!POW_NAME[me.pw] && !!r && R.state === 'play' && !(R.reveal && R.reveal.n === r.n) && now() < r.deadline && !curPow(r);
+  b.classList.toggle('hidden', !show);
+  if(show) b.textContent = 'Gücünü bu tur kullan: ' + POW_NAME[me.pw];
+}
+$('powBtn').onclick = () => {
+  const r = R.round, me = (R.players || {})[pid] || {}; if(!r || !me.pw || !POW_NAME[me.pw]) return;
+  const lead = ranked().filter(p => p.id !== pid && p.online)[0]; if(!lead) return;
+  const res = me.pw;
+  room.child('pow').transaction(cur => cur && cur.n === r.n ? undefined : { n:r.n, res, who:pid, whoName:me.name, lead:lead.id, leadName:lead.name, t:now() },
+    (e, ok) => { if(ok) room.child('players/' + pid + '/pw').remove(); });
+};
+function updJoker(){
+  updPow();
+  const b = $('jokerBtn'), r = R.round, me = (R.players || {})[pid] || {}, tot = r && !(r.help && r.help[pid]) ? (r.jok || 0) + (me.jb || 0) : 0;
+  b.classList.toggle('hidden', !tot || R.state === 'lobby' || R.state === 'end');
+  if(!tot) return;
+  const left = Math.max(0, tot - (me.jk || 0)), used = jokUsedN === r.n;
+  b.textContent = used ? 'Joker kullanıldı (bu turun puanı yarıya iner)' : 'Joker kullan: ' + (r.ansMode === 'text' ? 'harf ipucu' : (r.elim || []).length + ' yanlış şıkkı ele') + ' (' + left + ' hak kaldı)';
+  b.disabled = used || left <= 0 || myAnswer !== null || now() < r.startAt || now() > r.deadline || !!(R.reveal && R.reveal.n === r.n);
+}
+function applyJoker(){
+  const r = R.round; if(!r || jokUsedN !== r.n) return;
+  if(r.ansMode === 'text'){ $('hintBox').textContent = r.hint || ''; $('hintBox').classList.remove('hidden'); $('textIn').focus(); }
+  else for(const b of $('opts').querySelectorAll('.opt')) if((r.elim || []).includes(+b.dataset.i)){ b.classList.add('elim'); b.disabled = true; }
+}
+$('jokerBtn').onclick = () => {
+  const r = R.round; if(!r || $('jokerBtn').disabled) return;
+  jokUsedN = r.n;
+  room.child('players/' + pid + '/jk').set(firebase.database.ServerValue.increment(1));
+  applyJoker(); updJoker();
+};
+$('teamPick').onclick = e => { const b = e.target.closest('button[data-t]'); if(!b || !room || R.state !== 'lobby') return; room.child('players/' + pid + '/team').set(+b.dataset.t); };
+const voted = {};
+let revealedN = -1;
+$('result').addEventListener('click', e => {
+  const b = e.target.closest('.vote button'), v = R.reveal;
+  if(!b || !v || !v.vid || voted[v.n]) return;
+  voted[v.n] = b.dataset.v;
+  const ref = db.ref('tracks/' + v.g + '/items/' + v.vid), field = b.dataset.v;
+  ref.child('id').get().then(sn => { if(sn.exists()) return ref.child(field).set(firebase.database.ServerValue.increment(1)); }).catch(() => {});
+  for(const x of document.querySelectorAll('.vote button')) x.disabled = true;
+  b.classList.add('on');
+});
+$('textBtn').onclick = sendText;
+// Yazarak modda oyun adı önerileri (arama kutusu gibi). DECOYS sadece kafa karıştırmak için önerilerde çıkar, soru olarak gelmez.
+// Şıklı modda yanlış şık olarak kullanılan gerçek oyunlar (müzikleri yok, soru olarak gelmez)
+const EXTRA_OPTS = ["Grand Theft Auto V", "Grand Theft Auto: San Andreas", "Grand Theft Auto: Vice City", "Grand Theft Auto IV", "Grand Theft Auto III", "Red Dead Redemption 2", "Red Dead Redemption", "The Legend of Zelda: Breath of the Wild", "The Legend of Zelda: Tears of the Kingdom", "The Legend of Zelda: Ocarina of Time", "The Legend of Zelda: Majora's Mask", "The Legend of Zelda: Twilight Princess", "The Legend of Zelda: The Wind Waker", "The Legend of Zelda: A Link to the Past", "The Last of Us", "The Last of Us Part II", "Uncharted 2: Among Thieves", "Uncharted 4: A Thief's End", "Uncharted 3: Drake's Deception", "God of War (2018)", "God of War Ragnarök", "God of War II", "God of War III", "Ghost of Tsushima", "Marvel's Spider-Man", "Marvel's Spider-Man 2", "Batman: Arkham City", "Batman: Arkham Asylum", "Batman: Arkham Knight", "Assassin's Creed II", "Assassin's Creed IV: Black Flag", "Assassin's Creed Brotherhood", "Assassin's Creed Odyssey", "Assassin's Creed Origins", "Assassin's Creed Valhalla", "Metal Gear Solid", "Metal Gear Solid 2: Sons of Liberty", "Metal Gear Solid 3: Snake Eater", "Metal Gear Solid V: The Phantom Pain", "Shadow of the Colossus", "Ico", "Okami", "Tomb Raider (2013)", "Rise of the Tomb Raider", "Shadow of the Tomb Raider", "Tomb Raider (1996)", "Prince of Persia: The Sands of Time", "Prince of Persia: Warrior Within", "Mafia: The City of Lost Heaven", "Mafia II", "L.A. Noire", "Bully", "Max Payne", "Max Payne 2: The Fall of Max Payne", "Max Payne 3", "Watch Dogs 2", "Sleeping Dogs", "Saints Row: The Third", "Far Cry 3", "Far Cry 4", "The Witcher 3: Wild Hunt", "The Witcher 2: Assassins of Kings", "The Elder Scrolls V: Skyrim", "The Elder Scrolls IV: Oblivion", "The Elder Scrolls III: Morrowind", "Elden Ring", "Dark Souls", "Dark Souls III", "Dark Souls II", "Bloodborne", "Sekiro: Shadows Die Twice", "Demon's Souls", "Lies of P", "Baldur's Gate 3", "Baldur's Gate II: Shadows of Amn", "Divinity: Original Sin 2", "Divinity: Original Sin", "Cyberpunk 2077", "Fallout: New Vegas", "Fallout 3", "Fallout 4", "Fallout 2", "Mass Effect 2", "Mass Effect", "Mass Effect 3", "Dragon Age: Origins", "Dragon Age: Inquisition", "Star Wars: Knights of the Old Republic", "Planescape: Torment", "Disco Elysium", "Pillars of Eternity", "Diablo II", "Diablo III", "Diablo IV", "Path of Exile", "Grim Dawn", "Final Fantasy VII", "Final Fantasy VII Remake", "Final Fantasy X", "Final Fantasy VI", "Final Fantasy IX", "Final Fantasy XIV", "Final Fantasy XVI", "Chrono Trigger", "Persona 5 Royal", "Persona 4 Golden", "Persona 3 Reload", "NieR: Automata", "NieR Replicant", "Kingdom Hearts II", "Monster Hunter: World", "Monster Hunter Rise", "Dragon's Dogma: Dark Arisen", "Dragon's Dogma 2", "Horizon Zero Dawn", "Horizon Forbidden West", "Mount & Blade: Warband", "Mount & Blade II: Bannerlord", "Kingdom Come: Deliverance", "Undertale", "Half-Life", "Half-Life 2", "Half-Life: Alyx", "Counter-Strike 1.6", "Counter-Strike: Global Offensive", "Counter-Strike 2", "Portal", "Portal 2", "Team Fortress 2", "Left 4 Dead 2", "Doom (1993)", "Doom (2016)", "Doom Eternal", "Quake III Arena", "Unreal Tournament 2004", "BioShock", "BioShock Infinite", "Dishonored", "Dishonored 2", "Prey (2017)", "Deus Ex", "Deus Ex: Human Revolution", "Call of Duty 4: Modern Warfare", "Call of Duty: Modern Warfare 2 (2009)", "Call of Duty: Black Ops", "Call of Duty: Black Ops II", "Call of Duty: Warzone", "Battlefield 1", "Battlefield 3", "Battlefield 4", "Battlefield: Bad Company 2", "Halo: Combat Evolved", "Halo 2", "Halo 3", "Halo: Reach", "Titanfall 2", "Apex Legends", "Overwatch", "Valorant", "Tom Clancy's Rainbow Six Siege", "Escape from Tarkov", "Destiny 2", "Borderlands 2", "Metro 2033", "Metro: Last Light", "Metro Exodus", "S.T.A.L.K.E.R.: Shadow of Chernobyl", "Crysis", "Wolfenstein: The New Order", "Spec Ops: The Line", "Control", "Alan Wake", "Alan Wake 2", "Gears of War 2", "Helldivers 2", "Minecraft", "Terraria", "Stardew Valley", "Animal Crossing: New Horizons", "The Sims 2", "The Sims 3", "The Sims 4", "Age of Empires II: Definitive Edition", "Age of Mythology", "StarCraft: Brood War", "StarCraft II: Wings of Liberty", "Warcraft III: Reign of Chaos", "World of Warcraft", "Command & Conquer: Red Alert 2", "Command & Conquer: Generals", "Sid Meier's Civilization V", "Sid Meier's Civilization VI", "Europa Universalis IV", "Hearts of Iron IV", "Crusader Kings III", "Stellaris", "Total War: Rome II", "Total War: Shogun 2", "Total War: Warhammer III", "Heroes of Might and Magic III", "XCOM 2", "XCOM: Enemy Unknown", "Factorio", "Satisfactory", "RimWorld", "Dwarf Fortress", "Cities: Skylines", "SimCity 4", "RollerCoaster Tycoon 2", "Kerbal Space Program", "Frostpunk", "This War of Mine", "Manor Lords", "Euro Truck Simulator 2", "Microsoft Flight Simulator", "Subnautica", "No Man's Sky", "Valheim", "Rust", "ARK: Survival Evolved", "Resident Evil 4 (2005 / Remake)", "Resident Evil 2 (1998 / Remake)", "Resident Evil 7: Biohazard", "Resident Evil Village", "Silent Hill 2", "Silent Hill", "Dead Space", "Outlast", "Amnesia: The Dark Descent", "Alien: Isolation", "Hollow Knight", "Celeste", "Hades", "Dead Cells", "Cuphead", "Ori and the Blind Forest", "Ori and the Will of the Wisps", "Inside", "Limbo", "Little Nightmares", "Journey", "Outer Wilds", "Return of the Obra Dinn", "Papers, Please", "Super Mario Odyssey", "Super Mario Galaxy", "Super Mario 64", "Super Mario World", "Need for Speed: Most Wanted (2005)", "Forza Horizon 5", "Street Fighter II", "Street Fighter IV", "Street Fighter 6", "Tekken 3", "Tekken 5", "Tekken 7", "Tekken 8", "Mortal Kombat (2011)", "Mortal Kombat X", "Mortal Kombat 11", "Mortal Kombat 1", "Super Smash Bros. Melee", "Super Smash Bros. Ultimate", "Guilty Gear Strive", "Dragon Ball FighterZ", "Soulcalibur II", "Injustice 2", "Marvel vs. Capcom 2", "King of Fighters '98", "Virtua Fighter 5", "Gran Turismo 4", "Gran Turismo 7", "Forza Motorsport 4", "Forza Horizon 4", "Need for Speed: Underground 2", "Need for Speed: Underground", "Need for Speed: Hot Pursuit (2010)", "Burnout 3: Takedown", "Burnout Paradise", "Mario Kart 8 Deluxe", "Mario Kart Wii", "Crash Team Racing", "DiRT Rally 2.0", "Assetto Corsa", "Assetto Corsa Competizione", "iRacing", "F1 2020", "Project CARS 2", "TrackMania Nations Forever", "Rocket League", "FIFA 14", "FIFA 17", "EA Sports FC 24", "Pro Evolution Soccer 6", "Pro Evolution Soccer 2013", "Football Manager 2024", "NBA 2K11", "NBA 2K16", "Tony Hawk's Pro Skater 2", "Tony Hawk's Pro Skater 3", "Skate 3", "Wii Sports", "Punch-Out!! (NES)", "SSX Tricky", "Steep", "Riders Republic", "WWE SmackDown! Here Comes the Pain", "UFC 4", "Top Spin 4", "Golf With Your Friends", "Final Fantasy VIII", "Final Fantasy XII", "Final Fantasy Tactics", "Dragon Quest XI S: Echoes of an Elusive Age", "Dragon Quest VIII: Journey of the Cursed King", "Chrono Cross", "Xenoblade Chronicles", "Xenoblade Chronicles 2", "Xenoblade Chronicles 3", "Xenogears", "Shin Megami Tensei III: Nocturne", "Shin Megami Tensei V", "Metaphor: ReFantazio", "Fire Emblem: Three Houses", "Fire Emblem Awakening", "Fire Emblem: Path of Radiance", "Octopath Traveler", "Octopath Traveler II", "Triangle Strategy", "Live A Live", "Bravely Default", "Tales of Symphonia", "Tales of Vesperia", "Tales of Arise", "Yakuza 0", "Yakuza: Like a Dragon", "Like a Dragon: Infinite Wealth", "Judgment", "Lost Judgment", "Suikoden II", "Breath of Fire IV", "Grandia II", "Skies of Arcadia", "Valkyria Chronicles", "Golden Sun", "EarthBound", "Mother 3", "Pokémon Red / Blue", "Pokémon Gold / Silver", "Pokémon Emerald", "Pokémon Platinum", "Pokémon HeartGold / SoulSilver", "Pokémon Black / White", "Pokémon Legends: Arceus", "Kingdom Hearts", "Kingdom Hearts III", "Nioh", "Nioh 2", "Wo Long: Fallen Dynasty", "Ys VIII: Lacrimosa of DANA", "The Legend of Heroes: Trails in the Sky", "The Legend of Heroes: Trails of Cold Steel", "Dark Cloud 2", "Vagrant Story", "Secret of Mana", "Tetris", "Pac-Man", "Ms. Pac-Man", "Donkey Kong", "Donkey Kong Country", "Donkey Kong Country 2: Diddy's Kong Quest", "Super Mario Bros.", "Super Mario Bros. 3", "Super Mario World 2: Yoshi's Island", "Sonic the Hedgehog (1991)", "Sonic the Hedgehog 2", "Sonic 3 & Knuckles", "Sonic Mania", "Mega Man 2", "Mega Man X", "Castlevania: Symphony of the Night", "Castlevania III: Dracula's Curse", "Super Metroid", "Metroid Prime", "Metroid Dread", "Contra", "Metal Slug", "Metal Slug 3", "Streets of Rage 2", "Streets of Rage 4", "Final Fight", "Golden Axe", "Teenage Mutant Ninja Turtles: Turtles in Time", "Double Dragon", "Galaga", "Space Invaders", "Asteroids", "Centipede", "Frogger", "Bomberman", "Worms Armageddon", "Lemmings", "Prince of Persia (1989)", "Another World", "Flashback", "Monkey Island 2: LeChuck's Revenge", "The Secret of Monkey Island", "Grim Fandango", "Day of the Tentacle", "Full Throttle", "Myst", "Riven", "System Shock 2", "Thief: The Dark Project", "Thief II: The Metal Age", "Duke Nukem 3D", "Wolfenstein 3D", "Quake", "Quake II", "Unreal", "Age of Empires", "StarCraft", "Warcraft II: Tides of Darkness", "Command & Conquer: Tiberian Sun", "Dune II", "Theme Hospital", "Dungeon Keeper", "Populous", "Black & White", "Spore", "Balatro", "Slay the Spire", "The Binding of Isaac: Rebirth", "Enter the Gungeon", "Risk of Rain 2", "Vampire Survivors", "Dave the Diver", "Dredge", "Tunic", "Death's Door", "Hyper Light Drifter", "Katana ZERO", "Hotline Miami", "Hotline Miami 2: Wrong Number", "Shovel Knight", "Rayman Legends", "Rayman Origins", "Psychonauts", "Psychonauts 2", "It Takes Two", "A Way Out", "Brothers: A Tale of Two Sons", "What Remains of Edith Finch", "Firewatch", "Gone Home", "The Stanley Parable", "Superliminal", "The Talos Principle", "The Talos Principle 2", "The Witness", "Braid", "Fez", "Baba Is You", "Inscryption", "Pony Island", "Doki Doki Literature Club!", "Omori", "Gris", "Spiritfarer", "Night in the Woods", "Oxenfree", "Kentucky Route Zero", "Norco", "Citizen Sleeper", "Pentiment", "Hi-Fi Rush", "Sifu", "Absolver", "Blasphemous", "Blasphemous 2", "Salt and Sanctuary", "Axiom Verge", "Guacamelee!", "Ori and the Blind Forest: Definitive Edition", "Subnautica: Below Zero", "The Forest", "Sons of the Forest", "Green Hell", "The Long Dark", "Don't Starve", "Don't Starve Together", "Project Zomboid", "7 Days to Die", "Phasmophobia", "Lethal Company", "Among Us", "Fall Guys", "Gang Beasts", "Overcooked! 2", "Sea of Thieves", "Resident Evil (2002 Remake)", "Resident Evil 3: Nemesis", "Resident Evil 3 (2020 Remake)", "Resident Evil 5", "Resident Evil Code: Veronica", "Silent Hill 3", "Silent Hill 4: The Room", "Silent Hill 2 (2024 Remake)", "Dead Space 2", "Dead Space (2023 Remake)", "The Evil Within", "The Evil Within 2", "Fatal Frame II: Crimson Butterfly", "Clock Tower (1995)", "Haunting Ground", "Rule of Rose", "Eternal Darkness: Sanity's Requiem", "Soma", "Amnesia: The Bunker", "Penumbra: Overture", "Outlast 2", "Layers of Fear", "Visage", "Madison", "PT (Silent Hills Playable Teaser)", "Until Dawn", "The Quarry", "The Dark Pictures Anthology: House of Ashes", "Little Nightmares II", "Signalis", "Tormented Souls", "Crow Country", "Darkwood", "Fear & Hunger", "Fear & Hunger 2: Termina", "Pathologic 2", "Call of Cthulhu: Dark Corners of the Earth", "Condemned: Criminal Origins", "F.E.A.R.", "Dying Light", "Dying Light 2 Stay Human", "Dead Island", "Dead Rising", "Dead Rising 2", "State of Decay 2", "Days Gone", "World War Z", "Back 4 Blood", "Dead by Daylight", "Friday the 13th: The Game", "Hunt: Showdown 1896", "GTFO", "Barotrauma", "Sunless Sea", "Sunless Skies", "Dredge: The Iron Rig", "Kholat", "Observer", "Scorn", "Agony", "The Walking Dead: Season One (Telltale)", "The Walking Dead: The Final Season", "The Wolf Among Us", "Tales from the Borderlands", "Batman: The Enemy Within", "Life is Strange", "Life is Strange: Before the Storm", "Life is Strange 2", "Life is Strange: True Colors", "Detroit: Become Human", "Heavy Rain", "Beyond: Two Souls", "Fahrenheit (Indigo Prophecy)", "A Plague Tale: Innocence", "A Plague Tale: Requiem", "Hellblade: Senua's Sacrifice", "Senua's Saga: Hellblade II", "Guardians of the Galaxy (2021)", "Star Wars Jedi: Fallen Order", "Star Wars Jedi: Survivor", "Indiana Jones and the Fate of Atlantis", "Sam & Max Hit the Road", "Broken Sword: The Shadow of the Templars", "Syberia", "Syberia II", "The Longest Journey", "Dreamfall: The Longest Journey", "Gabriel Knight: Sins of the Fathers", "King's Quest VI", "Space Quest IV", "Leisure Suit Larry in the Land of the Lounge Lizards", "Sanitarium", "I Have No Mouth, and I Must Scream", "Machinarium", "Samorost 3", "Botanicula", "Deponia", "Edna & Harvey: The Breakout", "Thimbleweed Park", "Return to Monkey Island", "Phoenix Wright: Ace Attorney", "Phoenix Wright: Ace Attorney - Trials and Tribulations", "The Great Ace Attorney Chronicles", "Danganronpa: Trigger Happy Havoc", "Danganronpa 2: Goodbye Despair", "Danganronpa V3: Killing Harmony", "Zero Escape: Nine Hours, Nine Persons, Nine Doors", "Zero Escape: Virtue's Last Reward", "Steins;Gate", "Steins;Gate 0", "Clannad", "Fate/stay night", "Tsukihime", "Umineko When They Cry", "Higurashi When They Cry", "VA-11 Hall-A: Cyberpunk Bartender Action", "Coffee Talk", "To the Moon", "Finding Paradise", "Before Your Eyes", "League of Legends", "Dota 2", "Heroes of the Storm", "Smite", "Pokémon UNITE", "Guild Wars 2", "Guild Wars", "The Elder Scrolls Online", "Star Wars: The Old Republic", "Black Desert Online", "Lost Ark", "RuneScape (Old School RuneScape)", "EVE Online", "Albion Online", "MapleStory", "Ragnarok Online", "Lineage II", "Ultima Online", "EverQuest", "Dark Age of Camelot", "Lord of the Rings Online", "Neverwinter", "Tera", "Blade & Soul", "ArcheAge", "New World: Aeternum", "Throne and Liberty", "Warframe", "Destiny", "The Division", "The Division 2", "Genshin Impact", "Honkai: Star Rail", "Zenless Zone Zero", "Wuthering Waves", "Tower of Fantasy", "Fortnite", "PUBG: Battlegrounds", "Call of Duty: Black Ops 6", "Overwatch 2", "Paladins", "Team Fortress Classic", "Quake Champions", "Halo Infinite", "Splitgate", "The Finals", "XDefiant", "Chivalry 2", "Mordhau", "For Honor", "Sea of Thieves: A Pirate's Life", "Deadlock", "Marvel Rivals", "Fall Guys: Ultimate Knockout", "Roblox", "Age of Empires III: Definitive Edition", "Age of Empires IV", "Empire Earth", "Rise of Nations", "Stronghold Crusader", "Stronghold", "Cossacks: European Wars", "Blitzkrieg", "Company of Heroes", "Company of Heroes 2", "Warhammer 40,000: Dawn of War", "Warhammer 40,000: Dawn of War II", "Supreme Commander: Forged Alliance", "Homeworld", "Homeworld 2", "Sins of a Solar Empire: Rebellion", "Command & Conquer: Red Alert", "Command & Conquer: Red Alert 3", "Command & Conquer 3: Tiberium Wars", "Battle for Middle-earth II", "Total War: Medieval II", "Total War: Empire", "Total War: Napoleon", "Total War: Attila", "Total War: Three Kingdoms", "Total War: Pharaoh", "Sid Meier's Civilization IV", "Sid Meier's Civilization III", "Sid Meier's Alpha Centauri", "Endless Legend", "Endless Space 2", "Humankind", "Age of Wonders 4", "Heroes of Might and Magic V", "Disciples II: Dark Prophecy", "King's Bounty: The Legend", "Jagged Alliance 2", "Jagged Alliance 3", "Commandos 2: Men of Courage", "Desperados: Wanted Dead or Alive", "Desperados III", "Shadow Tactics: Blades of the Shogun", "Into the Breach", "FTL: Faster Than Light", "Darkest Dungeon", "Darkest Dungeon II", "Battle Brothers", "Wartales", "Banner Saga", "Banner Saga 3", "Valkyria Chronicles 4", "Advance Wars", "Advance Wars 2: Black Hole Rising", "Final Fantasy Tactics A2", "Tactics Ogre: Reborn", "Disgaea: Hour of Darkness", "Disgaea 5: Alliance of Vengeance", "Crusader Kings II", "Victoria II", "Victoria 3", "Imperator: Rome", "Anno 1800", "Anno 1404", "Anno 2070", "Tropico 4", "Tropico 6", "Banished", "Timberborn", "Oxygen Not Included", "Prison Architect", "Two Point Hospital", "Two Point Campus", "Planet Zoo", "Planet Coaster", "Jurassic World Evolution 2", "Baldur's Gate (1998)", "Icewind Dale", "Icewind Dale II", "Neverwinter Nights", "Neverwinter Nights 2", "Pillars of Eternity II: Deadfire", "Tyranny", "Pathfinder: Kingmaker", "Pathfinder: Wrath of the Righteous", "Warhammer 40,000: Rogue Trader", "Wasteland 2", "Wasteland 3", "Fallout (1997)", "Arcanum: Of Steamworks and Magick Obscura", "Vampire: The Masquerade - Bloodlines", "Gothic", "Gothic II", "Risen", "ELEX", "The Elder Scrolls II: Daggerfall", "Starfield", "The Outer Worlds", "Dragon Age II", "Star Wars: Knights of the Old Republic II - The Sith Lords", "Jade Empire", "Fable: The Lost Chapters", "Fable II", "Kingdoms of Amalur: Reckoning", "GreedFall", "Vampyr", "Outward", "Kenshi", "Mount & Blade", "Kingdom Come: Deliverance II", "Ultima VII: The Black Gate", "Wizardry 8", "Might and Magic VI: The Mandate of Heaven", "Legend of Grimrock", "Legend of Grimrock II", "Dungeon Siege", "Dungeon Siege II", "Titan Quest", "Torchlight", "Torchlight II", "Diablo (1996)", "Sacred", "Victor Vran", "Wolcen: Lords of Mayhem", "Last Epoch", "Shadowrun: Dragonfall", "Shadowrun: Hong Kong", "UnderRail", "Age of Decadence", "Atom RPG", "Encased", "Solasta: Crown of the Magister", "Expeditions: Rome", "Wildermyth", "Roadwarden", "Sovereign Syndicate", "Torment: Tides of Numenera", "Arx Fatalis", "Dark Messiah of Might and Magic", "Severance: Blade of Darkness", "Enclave", "Grand Theft Auto: Vice City Stories", "Grand Theft Auto: Liberty City Stories", "Grand Theft Auto: Chinatown Wars", "Red Dead Revolver", "Manhunt", "Manhunt 2", "The Warriors", "Mafia III", "Mafia: Definitive Edition", "The Godfather: The Game", "Scarface: The World Is Yours", "True Crime: Streets of LA", "Watch Dogs", "Watch Dogs: Legion", "Saints Row 2", "Saints Row IV", "Just Cause 2", "Just Cause 3", "Mad Max (2015)", "Middle-earth: Shadow of Mordor", "Middle-earth: Shadow of War", "Hogwarts Legacy", "Batman: Arkham Origins", "Spider-Man: Web of Shadows", "Ultimate Spider-Man", "Marvel's Spider-Man: Miles Morales", "Infamous", "Infamous 2", "Infamous Second Son", "Prototype", "Prototype 2", "Sunset Overdrive", "Crackdown", "Assassin's Creed (2007)", "Assassin's Creed Revelations", "Assassin's Creed III", "Assassin's Creed Rogue", "Assassin's Creed Unity", "Assassin's Creed Syndicate", "Assassin's Creed Mirage", "Ghost of Yōtei", "Rise of the Rōnin", "Ghostwire: Tokyo", "Death Stranding", "Immortals Fenyx Rising", "Biomutant", "Sable", "The Pathless", "Solar Ash", "Gravity Rush", "Gravity Rush 2", "Okamiden", "Kena: Bridge of Spirits", "Black Myth: Wukong", "Stellar Blade", "Atlas Fallen", "Forspoken", "Avatar: Frontiers of Pandora", "Star Wars Outlaws", "Indiana Jones and the Great Circle", "Tomb Raider: Legend", "Tomb Raider: Underworld", "Uncharted: Drake's Fortune", "Uncharted: The Lost Legacy", "The Last Guardian", "Half-Life: Opposing Force", "Half-Life: Blue Shift", "Black Mesa", "Counter-Strike: Source", "Counter-Strike: Condition Zero", "Left 4 Dead", "Garry's Mod", "Doom II: Hell on Earth", "Doom 64", "Doom 3", "Heretic", "Hexen: Beyond Heretic", "Blood (1997)", "Shadow Warrior (1997)", "Shadow Warrior 2", "Serious Sam: The First Encounter", "Serious Sam: The Second Encounter", "Painkiller", "Bulletstorm", "Duke Nukem Forever", "Prey (2006)", "BioShock 2", "System Shock (2023 Remake)", "Deus Ex: Mankind Divided", "Dishonored: Death of the Outsider", "Deathloop", "Call of Duty (2003)", "Call of Duty 2", "Call of Duty: World at War", "Call of Duty: Modern Warfare 3 (2011)", "Call of Duty: Modern Warfare (2019)", "Call of Duty: Black Ops Cold War", "Medal of Honor: Allied Assault", "Medal of Honor: Frontline", "Brothers in Arms: Road to Hill 30", "Battlefield 1942", "Battlefield 2", "Battlefield V", "Battlefield 2042", "Halo 3: ODST", "Halo 4", "Killzone 2", "Killzone 3", "Resistance: Fall of Man", "Resistance 3", "Gears of War", "Gears of War 3", "Gears 5", "Vanquish", "Binary Domain", "Quantum Break", "Control: Ultimate Edition", "Sniper Elite 4", "Sniper Elite 5", "Hitman: Blood Money", "Hitman: Absolution", "Hitman World of Assassination", "Splinter Cell: Chaos Theory", "Splinter Cell: Blacklist", "Ghost Recon Wildlands", "Arma 3", "Squad", "Hell Let Loose", "Insurgency: Sandstorm", "Ready or Not", "Super Mario Bros. 2", "Super Mario Sunshine", "Super Mario Galaxy 2", "Super Mario 3D World", "Super Mario Wonder", "Paper Mario: The Thousand-Year Door", "Luigi's Mansion", "Luigi's Mansion 3", "Donkey Kong Country: Tropical Freeze", "Kirby and the Forgotten Land", "Kirby Super Star", "Crash Bandicoot (1996)", "Crash Bandicoot 2: Cortex Strikes Back", "Crash Bandicoot: Warped", "Crash Bandicoot 4: It's About Time", "Spyro the Dragon", "Spyro 2: Ripto's Rage!", "Spyro: Year of the Dragon", "Jak and Daxter: The Precursor Legacy", "Jak II", "Ratchet & Clank: Up Your Arsenal", "Ratchet & Clank: Rift Apart", "Sly Cooper and the Thievius Raccoonus", "Sly 2: Band of Thieves", "Banjo-Kazooie", "Banjo-Tooie", "Conker's Bad Fur Day", "Rayman 2: The Great Escape", "Rayman 3: Hoodlum Havoc", "Oddworld: Abe's Oddysee", "Oddworld: Abe's Exoddus", "Earthworm Jim", "Jazz Jackrabbit 2", "Captain Claw", "Megaman Zero 3", "Castlevania: Aria of Sorrow", "Castlevania: Order of Ecclesia", "Bloodstained: Ritual of the Night", "Metroid Fusion", "Metroid: Zero Mission", "Ender Lilies: Quietus of the Knights", "Nine Sols", "Prince of Persia: The Lost Crown", "Animal Well", "Messenger, The", "Super Meat Boy", "VVVVVV", "Spelunky", "Spelunky 2", "Rogue Legacy", "Rogue Legacy 2", "Dead Cells: Return to Castlevania", "A Hat in Time", "The Sims (2000)", "SimCity 2000", "SimCity 3000", "Cities: Skylines II", "RollerCoaster Tycoon", "RollerCoaster Tycoon 3", "Zoo Tycoon", "Zoo Tycoon 2", "Theme Park", "Game Dev Tycoon", "Mad Games Tycoon 2", "Software Inc.", "Big Ambitions", "Stardew Valley Expanded", "Harvest Moon: Back to Nature", "Story of Seasons: Friends of Mineral Town", "Rune Factory 4 Special", "My Time at Portia", "My Time at Sandrock", "Coral Island", "Slime Rancher", "Slime Rancher 2", "Animal Crossing: New Leaf", "Animal Crossing: Wild World", "Tomodachi Life", "Nintendogs", "Spore: Galactic Adventures", "WorldBox - God Simulator", "Plague Inc: Evolved", "Rebel Inc: Escalation", "Democracy 4", "Tropico 5", "Surviving Mars", "Frostpunk 2", "Ixion", "Dyson Sphere Program", "Shapez", "Shapez 2", "Captain of Industry", "Workers & Resources: Soviet Republic", "Transport Fever 2", "OpenTTD", "Mini Metro", "Mini Motorways", "Railgrade", "American Truck Simulator", "SnowRunner", "MudRunner", "BeamNG.drive", "Car Mechanic Simulator 2021", "PC Building Simulator", "PowerWash Simulator", "House Flipper", "House Flipper 2", "Viscera Cleanup Detail", "Cooking Simulator", "Farming Simulator 22", "Farming Simulator 25", "DCS World", "IL-2 Sturmovik: Great Battles", "War Thunder", "World of Tanks", "World of Warships", "Subnautica: Living Large", "Astroneer", "Need for Speed: Carbon", "Need for Speed: ProStreet", "Need for Speed: Shift", "Need for Speed: Rivals", "Need for Speed Heat", "Need for Speed Unbound", "Gran Turismo 2", "Gran Turismo 3: A-Spec", "Gran Turismo Sport", "Forza Horizon", "Forza Horizon 2", "Forza Horizon 3", "Forza Motorsport (2023)", "Colin McRae Rally 2.0", "Richard Burns Rally", "WRC Generations", "EA Sports WRC", "Dirt 2", "Dirt 3", "Grid (2008)", "Midnight Club 3: DUB Edition", "Midnight Club: Los Angeles", "Test Drive Unlimited", "Test Drive Unlimited 2", "Driver", "Driver: San Francisco", "Crazy Taxi", "FlatOut 2", "Wreckfest", "Carmageddon II: Carpocalypse Now", "Twisted Metal 2", "Wipeout Omega Collection", "F-Zero GX", "Mario Kart DS", "Mario Kart: Double Dash!!", "Sonic & All-Stars Racing Transformed", "Garfield Kart: Furious Racing", "FIFA 07", "FIFA 12", "FIFA 19", "FIFA 23", "EA Sports FC 25", "Winning Eleven 8", "Pro Evolution Soccer 2017", "eFootball", "Championship Manager 01/02", "Football Manager 2012", "NBA Street Vol. 2", "NBA 2K14", "NBA 2K24", "NHL 94", "Madden NFL 2004", "Tiger Woods PGA Tour 2004", "Virtua Tennis 3", "Mario Tennis Aces", "Tony Hawk's Underground", "Tony Hawk's Pro Skater 1 + 2", "Session: Skate Sim", "Skater XL", "Descenders", "Tetris Effect: Connected", "Puyo Puyo Tetris", "Dr. Mario", "Lumines Remastered", "Bejeweled 3", "Candy Crush Saga", "Plants vs. Zombies", "Plants vs. Zombies 2", "Bloons TD 6", "Kingdom Rush", "World of Goo", "Human: Fall Flat", "Gang Beasts: Party Edition", "Fall Guys: Crown Scramble", "Party Animals", "Pummel Party", "Jackbox Party Pack 3", "Jackbox Party Pack 7", "Keep Talking and Nobody Explodes", "We Were Here Forever", "Portal Stories: Mel", "The Talos Principle: Road to Gehenna", "Antichamber", "Manifold Garden", "Viewfinder", "Cocoon", "Lorelei and the Laser Eyes", "Chants of Sennaar", "Case of the Golden Idol", "Rise of the Golden Idol", "Professor Layton and the Unwound Future", "Ghost Trick: Phantom Detective", "Hotel Dusk: Room 215", "Unpacking", "Dorfromantik", "Islanders", "Townscaper", "Mini Motorways: Endless", "Hearthstone", "Legends of Runeterra", "Magic: The Gathering Arena", "Gwent: The Witcher Card Game", "Marvel Snap", "Yu-Gi-Oh! Master Duel", "Monster Train", "Griftlands", "Inscryption: Kaycee's Mod", "Guitar Hero III: Legends of Rock", "Rock Band 2", "osu!", "Beat Saber", "Crypt of the NecroDancer", "Rhythm Heaven Fever", "Patapon 2", "Sayonara Wild Hearts", "Metal: Hellsinger", "Trombone Champ", "Friday Night Funkin'", "Just Dance 2022", "SingStar", "Devil May Cry", "Devil May Cry 3: Dante's Awakening", "Devil May Cry 4", "Devil May Cry 5", "Bayonetta", "Bayonetta 2", "Bayonetta 3", "Metal Gear Rising: Revengeance", "Ninja Gaiden Black", "Ninja Gaiden II", "God of War (2005)", "God of War: Ghost of Sparta", "God of War: Chains of Olympus", "Dante's Inferno", "Darksiders", "Darksiders II", "Castlevania: Lords of Shadow", "Astral Chain", "Scarlet Nexus", "Code Vein", "Remnant: From the Ashes", "Remnant II", "Lords of the Fallen (2023)", "Mortal Shell", "Thymesia", "The Surge 2", "Star Wars: The Force Unleashed", "Legacy of Kain: Soul Reaver", "Legacy of Kain: Defiance", "Onimusha: Warlords", "Onimusha 2: Samurai's Destiny", "Dynasty Warriors 4", "Dynasty Warriors 8: Xtreme Legends", "Samurai Warriors 2", "Hyrule Warriors: Age of Calamity", "Persona 5 Strikers", "Sengoku Basara: Samurai Heroes", "Castle Crashers", "Scott Pilgrim vs. The World: The Game", "Teenage Mutant Ninja Turtles: Shredder's Revenge", "River City Girls", "Dragon's Crown", "Odin Sphere Leifthrasir", "Muramasa: The Demon Blade", "Hades II", "Curse of the Dead Gods", "Wizard of Legend", "Children of Morta", "Skul: The Hero Slayer", "Cult of the Lamb", "Moonlighter", "Death Must Die", "Brotato", "Deep Rock Galactic: Survivor", "Holocure", "Street Fighter III: 3rd Strike", "Street Fighter Alpha 3", "Tekken Tag Tournament 2", "Mortal Kombat: Deception", "Mortal Kombat: Shaolin Monks", "Ultimate Marvel vs. Capcom 3", "BlazBlue: Central Fiction", "Skullgirls 2nd Encore", "Granblue Fantasy Versus: Rising", "Brawlhalla", "Bastion", "Transistor", "Pyre", "Mark of the Ninja", "Invisible, Inc.", "Griftlands: Deluxe", "Loop Hero", "Peglin", "Dome Keeper", "Wall World", "Dave the Diver: Godzilla Content Pack", "Dredge: The Pale Reach", "Cult of the Lamb: Sins of the Flesh", "Don't Starve: Shipwrecked", "Oxygen Not Included: Spaced Out!", "Rain World", "Rain World: Downpour", "Noita", "Cave Story+", "La-Mulana", "Environmental Station Alpha", "Momodora: Reverie Under the Moonlight", "CrossCode", "Eastward", "Sea of Stars", "Chained Echoes", "Cosmic Star Heroine", "Bug Fables: The Everlasting Sapling", "OneShot", "LISA: The Painful", "OFF", "Yume Nikki", "Ib", "The Witch's House MV", "Mad Father", "Misao", "Corpse Party", "Fran Bow", "Little Misfortune", "Sally Face", "Night in the Woods: Weird Autumn", "A Short Hike", "Lil Gator Game", "Alba: A Wildlife Adventure", "Abzû", "Flower", "flOw", "The Unfinished Swan", "Gorogoa", "Florence", "Sayonara Wild Hearts: Arcade", "Artful Escape, The", "Wanderstop", "Neva", "Jusant", "Planet of Lana", "Somerville", "Bramble: The Mountain King", "Limbo: Special Edition", "Inside: Collector's", "Thomas Was Alone", "Mount Your Friends", "Octodad: Dadliest Catch", "Untitled Goose Game", "Goat Simulator", "Minecraft Dungeons", "Minecraft Legends", "Terraria: Journey's End", "Starbound", "Core Keeper", "Necesse", "Forager", "Nova Lands", "Crashlands", "Grounded", "Raft", "Stranded Deep", "The Forest: VR", "Green Hell: Spirits of Amazonia", "The Long Dark: Tales from the Far Territory", "Mist Survival", "SCUM", "DayZ", "H1Z1: Just Survive", "Miscreated", "Unturned", "Hurtworld", "Conan Exiles", "ARK: Survival Ascended", "Atlas", "PixARK", "Palworld", "Enshrouded", "V Rising", "Nightingale", "Bellwright", "Medieval Dynasty", "Sengoku Dynasty", "Wild West Dynasty", "Banished: Colonial Charter", "Endzone - A World Apart", "Surviving the Aftermath", "Farthest Frontier", "Going Medieval", "Foundation", "Ostriv", "Dawn of Man", "Planetbase", "RimWorld: Biotech", "RimWorld: Ideology", "Songs of Syx", "Clanfolk", "Norland", "Space Haven", "Starsector", "Empyrion - Galactic Survival", "Space Engineers", "Avorion", "X4: Foundations", "Elite Dangerous", "Star Citizen", "Everspace 2", "Chorus", "Rebel Galaxy Outlaw", "Freelancer", "Half-Life: Alyx (NoVR Mod / VR)", "Boneworks", "Bonelab", "Blade & Sorcery", "Superhot VR", "Superhot", "Superhot: Mind Control Delete", "Pistol Whip", "Synth Riders", "Ragnarock", "Job Simulator", "Vacation Simulator", "Moss", "Moss: Book II", "Astro Bot Rescue Mission", "Astro's Playroom", "Astro Bot (2024)", "Horizon Call of the Mountain", "Resident Evil 4 VR", "The Walking Dead: Saints & Sinners", "Into the Radius", "Ghosts of Tabor", "Pavlov VR", "Onward", "Contractors", "Gorilla Tag", "VRChat", "Rec Room", "Deep Rock Galactic", "Warhammer: Vermintide 2", "Warhammer 40,000: Darktide", "Payday: The Heist", "Payday 2", "Payday 3", "Killing Floor", "Killing Floor 2", "Risk of Rain Returns", "Gunfire Reborn", "Roboquest", "Borderlands", "Borderlands: The Pre-Sequel", "Borderlands 3", "Tiny Tina's Wonderlands", "Monster Hunter Generations Ultimate", "Monster Hunter Wilds", "Dauntless", "God Eater 3", "Toukiden 2", "Wild Hearts", "Sea of Thieves: Safer Seas", "Skull and Bones", "Blackwake", "Guns of Icarus Online", "Sea of Stars: Dawn of Equinox", "Moving Out", "Moving Out 2", "Overcooked! All You Can Eat", "PlateUp!", "Tools Up!", "Unrailed!", "Max Payne: Kung Fu Mod / Klasik", "Hitman: Codename 47", "Hitman 2: Silent Assassin", "Hitman: Contracts", "Tom Clancy's Splinter Cell", "Tom Clancy's Splinter Cell: Pandora Tomorrow", "Tom Clancy's Rainbow Six 3: Raven Shield", "SWAT 4", "Operation Flashpoint: Cold War Crisis", "Delta Force: Black Hawk Down", "I.G.I.-2: Covert Strike", "Project I.G.I.", "No One Lives Forever", "No One Lives Forever 2: A Spy in H.A.R.M.'s Way", "XIII (2003)", "TimeSplitters 2", "TimeSplitters: Future Perfect", "GoldenEye 007", "Perfect Dark", "Turok: Dinosaur Hunter", "Turok 2: Seeds of Evil", "Star Wars Jedi Knight II: Jedi Outcast", "Star Wars Jedi Knight: Jedi Academy", "Star Wars: Republic Commando", "Star Wars: Battlefront II (2005)", "Star Wars: Empire at War", "Lord of the Rings: The Return of the King (2003)", "Lord of the Rings: The Two Towers (2002)", "Lord of the Rings: The Third Age", "Harry Potter and the Chamber of Secrets (PC)", "Harry Potter and the Prisoner of Azkaban (PC)", "Peter Jackson's King Kong", "The Chronicles of Riddick: Escape from Butcher Bay", "The Darkness", "The Darkness II", "Singularity", "Timeshift", "Wolfenstein (2009)", "Return to Castle Wolfenstein", "Soldier of Fortune II: Double Helix", "Red Faction", "Red Faction: Guerrilla", "Mercenaries: Playground of Destruction", "Saboteur, The", "Freedom Fighters", "Kane & Lynch: Dead Men", "Army of Two", "50 Cent: Blood on the Sand", "Stranglehold", "Wet", "Alice: Madness Returns", "American McGee's Alice", "Beyond Good & Evil", "Psychonauts in the Rhombus of Ruin", "Brutal Legend", "Overlord", "Overlord II", "Dungeon Keeper 2", "Evil Genius", "Evil Genius 2: World Domination", "Majesty: The Fantasy Kingdom Sim", "Pharaoh + Cleopatra", "Caesar III", "Zeus: Master of Olympus", "Emperor: Rise of the Middle Kingdom", "Pong", "Breakout", "Arkanoid", "Pitfall!", "River Raid", "Defender", "Joust", "Dig Dug", "Q*bert", "BurgerTime", "Paperboy", "Gauntlet", "Ghosts 'n Goblins", "Ghouls 'n Ghosts", "Strider", "Shinobi III: Return of the Ninja Master", "Altered Beast", "Ecco the Dolphin", "Toejam & Earl", "Gunstar Heroes", "Comix Zone", "Phantasy Star IV", "Shining Force II", "Vectorman", "Ristar", "NiGHTS into Dreams", "Panzer Dragoon Saga", "Shenmue", "Shenmue II", "Jet Set Radio", "Jet Set Radio Future", "Sonic Adventure", "Sonic Adventure 2", "Soulcalibur (1998)", "Power Stone 2", "Ikaruga", "Radiant Silvergun", "Gradius V", "R-Type", "DoDonPachi", "Touhou Embodiment of Scarlet Devil", "Sensible World of Soccer", "Kick Off 2", "Speedball 2: Brutal Deluxe", "Cannon Fodder", "The Settlers II", "Syndicate", "Wing Commander III: Heart of the Tiger", "Star Wars: TIE Fighter", "Star Wars: X-Wing Alliance", "Descent", "MechWarrior 2: 31st Century Combat", "MechWarrior 5: Mercenaries", "Master of Orion II: Battle at Antares", "Master of Magic", "Jagged Alliance", "X-COM: UFO Defense", "Sid Meier's Pirates! (2004)", "Sid Meier's Railroads!", "Oregon Trail, The", "Zork I", "Commander Keen in Goodbye, Galaxy", "Jazz Jackrabbit", "Jill of the Jungle", "Prehistorik 2", "The Legend of Zelda: Link's Awakening (1993 / 2019)", "The Legend of Zelda: Oracle of Ages", "The Legend of Zelda: Oracle of Seasons", "The Legend of Zelda: The Minish Cap", "The Legend of Zelda: A Link Between Worlds", "The Legend of Zelda: Phantom Hourglass", "The Legend of Zelda: Spirit Tracks", "Super Mario Land 2: 6 Golden Coins", "Wario Land 4", "WarioWare, Inc.: Mega Microgames!", "WarioWare: Touched!", "Pokémon Yellow", "Pokémon Crystal", "Pokémon Ruby / Sapphire", "Pokémon FireRed / LeafGreen", "Pokémon Diamond / Pearl", "Pokémon Black 2 / White 2", "Pokémon X / Y", "Pokémon Omega Ruby / Alpha Sapphire", "Pokémon Sun / Moon", "Pokémon Sword / Shield", "Pokémon Scarlet / Violet", "Pokémon Mystery Dungeon: Explorers of Sky", "Pokémon Conquest", "Golden Sun: The Lost Age", "Mario & Luigi: Superstar Saga", "Mario & Luigi: Bowser's Inside Story", "Castlevania: Circle of the Moon", "Castlevania: Dawn of Sorrow", "Castlevania: Portrait of Ruin", "Kirby: Nightmare in Dream Land", "Kirby: Planet Robobot", "Kid Icarus: Uprising", "Monster Hunter 4 Ultimate", "Yo-kai Watch 2", "Bravely Second: End Layer", "Etrian Odyssey IV", "Shin Megami Tensei IV", "Persona Q: Shadow of the Labyrinth", "Radiant Historia: Perfect Chronology", "The World Ends with You", "NEO: The World Ends with You", "Crisis Core: Final Fantasy VII Reunion", "Kingdom Hearts: Birth by Sleep", "Dissidia 012 Final Fantasy", "Monster Hunter Freedom Unite", "Metal Gear Solid: Peace Walker", "Syphon Filter: Dark Mirror", "Daxter", "Ratchet & Clank: Size Matters", "Wipeout Pure", "LocoRoco", "Patapon", "Gravity Rush Remastered", "Tearaway", "Uncharted: Golden Abyss", "Killzone: Mercenary", "Persona 4: Dancing All Night", "Soul Sacrifice Delta", "Freedom Wars", "Muramasa Rebirth", "Lumines: Electronic Symphony", "LittleBigPlanet PS Vita", "LittleBigPlanet 2", "Dreams", "Angry Birds", "Angry Birds Star Wars", "Fruit Ninja", "Cut the Rope", "Doodle Jump", "Temple Run", "Temple Run 2", "Subway Surfers", "Jetpack Joyride", "Flappy Bird", "Crossy Road", "Geometry Dash", "Monument Valley", "Monument Valley 2", "Alto's Adventure", "Alto's Odyssey", "Badland", "Leo's Fortune", "Oceanhorn: Monster of Uncharted Seas", "Infinity Blade", "Infinity Blade II", "Clash of Clans", "Clash Royale", "Brawl Stars", "Hay Day", "Boom Beach", "Squad Busters", "Pokémon GO", "Ingress", "Monster Hunter Now", "PUBG Mobile", "Call of Duty: Mobile", "Free Fire", "Mobile Legends: Bang Bang", "Arena of Valor", "Honor of Kings", "Wild Rift (League of Legends: Wild Rift)", "Teamfight Tactics (TFT)", "Raid: Shadow Legends", "AFK Arena", "Summoners War", "Fate/Grand Order", "Arknights", "Blue Archive", "Uma Musume: Pretty Derby", "Honkai Impact 3rd", "Punishing: Gray Raven", "Cookie Run: Kingdom", "Jetpack Joyride 2", "Plague Inc.", "BitLife", "8 Ball Pool", "Head Ball 2", "Score! Hero", "Dream League Soccer", "Agar.io", "Slither.io", "Diep.io", "Krunker.io", "Club Penguin", "Alan Wake's American Nightmare", "Max Payne Mobile", "Control: AWE", "Returnal", "Ratchet & Clank (2016)", "Sackboy: A Big Adventure", "Demon's Souls (2020 PS5 Remake)", "The Last of Us Part I (2022 Remake)", "Horizon Zero Dawn Remastered", "Days Gone: Broken Road", "Ghost of Tsushima Director's Cut", "Death Stranding Director's Cut", "Cyberpunk 2077: Phantom Liberty", "The Witcher 3: Blood and Wine", "Elden Ring: Shadow of the Erdtree", "Dark Souls III: The Ringed City", "Bloodborne: The Old Hunters", "Monster Hunter World: Iceborne", "Monster Hunter Rise: Sunbreak", "Xenoblade Chronicles: Definitive Edition", "Pikmin 3 Deluxe", "Pikmin 4", "Splatoon 2", "Splatoon 3", "Arms", "Ring Fit Adventure", "Luigi's Mansion 2 HD", "Paper Mario: The Origami King", "Mario + Rabbids Kingdom Battle", "Mario + Rabbids Sparks of Hope", "Fire Emblem Engage", "Bayonetta Origins: Cereza and the Lost Demon", "Princess Peach: Showtime!", "Emio - The Smiling Man: Famicom Detective Club", "Echoes of Wisdom (The Legend of Zelda)", "Metroid Prime Remastered", "Sea of Stars: Throes of the Watchmaker", "Like a Dragon Gaiden: The Man Who Erased His Name", "Like a Dragon: Ishin!", "Fist of the North Star: Lost Paradise", "Shenmue III", "Ghostrunner", "Ghostrunner 2", "Mirror's Edge", "Mirror's Edge Catalyst", "Dying Light: The Following", "Dead Island 2", "State of Decay: Year-One Survival Edition", "World of Warcraft: Wrath of the Lich King", "World of Warcraft: Legion", "World of Warcraft: The War Within", "Final Fantasy XIV: Shadowbringers", "Final Fantasy XIV: Endwalker", "Destiny 2: The Final Shape", "Warframe: Whispers in the Walls", "No Man's Sky: Worlds Part I", "Sea of Thieves: Pirates of the Caribbean", "Helldivers (2015)", "Magicka", "Magicka 2", "Dusk", "Amid Evil", "Ultrakill", "Ion Fury", "Prodeus", "Cultic", "Boltgun (Warhammer 40,000: Boltgun)", "Turbo Overkill", "Hrot", "Trepang2", "Selaco", "Mullet MadJack", "Post Void", "Anger Foot", "Severed Steel", "Bright Memory: Infinite", "Shadow Warrior 3", "Serious Sam 3: BFE", "Serious Sam 4", "Postal 2", "Postal: Brain Damaged", "Hatred", "Manhunt (PS2)", "Punisher, The (2005)", "Max Payne: The Fall of Max Payne (GBA)", "True Crime: New York City", "Sleeping Dogs: Definitive Edition", "Saints Row (2006)", "Red Faction II", "Red Faction: Armageddon", "Mercenaries 2: World in Flames", "Just Cause", "Just Cause 4", "Far Cry (2004)", "Far Cry 2", "Far Cry 5", "Far Cry 6", "Far Cry Primal", "Far Cry 3: Blood Dragon", "Crysis Warhead", "Crysis 2", "Crysis 3", "Homefront", "Homefront: The Revolution", "Metro 2033 Redux", "Metro: Last Light Redux", "S.T.A.L.K.E.R.: Clear Sky", "S.T.A.L.K.E.R.: Call of Pripyat", "S.T.A.L.K.E.R. 2: Heart of Chornobyl", "Chernobylite", "Atomic Heart", "Singularity (2010)", "Wolfenstein: The Old Blood", "Wolfenstein II: The New Colossus", "Rage", "Rage 2", "Doom (2016) Switch", "Quake IV", "Unreal II: The Awakening", "Unreal Tournament (1999)", "Tribes: Ascend", "Planetside 2", "Natural Selection 2", "Killing Floor: Incursion", "Left 4 Dead: The Sacrifice", "Silent Hill: Shattered Memories", "Silent Hill: Origins", "Silent Hill: Downpour", "Silent Hill: Homecoming", "Resident Evil 0", "Resident Evil 6", "Resident Evil Revelations", "Resident Evil Revelations 2", "Dino Crisis", "Dino Crisis 2", "Parasite Eve", "Parasite Eve II", "Alone in the Dark (1992)", "Alone in the Dark: The New Nightmare", "Alone in the Dark (2024)", "Obscure", "Obscure II", "Cold Fear", "The Suffering", "The Suffering: Ties That Bind", "Man of Medan (The Dark Pictures)", "Little Hope (The Dark Pictures)", "The Devil in Me (The Dark Pictures)", "Casting of Frank Stone, The", "Blair Witch", "Medium, The", "Layers of Fear 2", "Observer: System Redux", "Amnesia: A Machine for Pigs", "Amnesia: Rebirth", "Penumbra: Black Plague", "SOMA: Safe Mode", "Outlast: Whistleblower", "Five Nights at Freddy's", "Five Nights at Freddy's 2", "Five Nights at Freddy's: Security Breach", "Poppy Playtime", "Bendy and the Ink Machine", "Hello Neighbor", "Baldi's Basics in Education and Learning", "Granny", "Slender: The Eight Pages", "Slender: The Arrival", "SCP - Containment Breach", "Content Warning", "Escape the Backrooms", "Devour", "Pacify", "Forewarned", "Demonologist", "Mortuary Assistant, The", "Mouthwashing", "Buckshot Roulette", "Inscryption: Act II", "World of Horror", "Darkest Dungeon: The Crimson Court", "Stasis", "Stasis: Bone Totem", "Detention", "Devotion", "Age of Empires II: The Conquerors", "Age of Mythology: Retold", "Warcraft III: The Frozen Throne", "StarCraft II: Heart of the Swarm", "StarCraft II: Legacy of the Void", "Command & Conquer: Yuri's Revenge", "Command & Conquer: Generals - Zero Hour", "Battle for Middle-earth", "Rome: Total War (2004)", "Medieval II: Total War: Kingdoms", "Shogun: Total War", "Total War: Warhammer", "Total War: Warhammer II", "Total War Saga: Troy", "Sid Meier's Civilization VI: Gathering Storm", "Sid Meier's Civilization: Beyond Earth", "Europa Universalis III", "Hearts of Iron III", "Stellaris: Utopia", "Crusade Kings: Deus Vult", "Mount & Blade: With Fire & Sword", "Mount & Blade: Viking Conquest", "Stronghold 2", "Stronghold Legends", "Anno 2205", "Tropico 3", "SimCity (2013)", "Cities in Motion 2", "Railway Empire", "Railway Empire 2", "Railroad Tycoon II", "Capitalism II", "Port Royale 3", "Patrician III", "Guild 2: Renaissance, The", "Sims 3: Generations, The", "Sims 2: Nightlife, The", "Spore: Creepy & Cute", "Black & White 2", "From Dust", "Reus", "Universim, The", "Kerbal Space Program 2", "SimpleRockets 2", "Besiege", "Poly Bridge", "Poly Bridge 2", "Bridge Constructor Portal", "Bad North", "Thronefall", "Kingdom Two Crowns", "Northgard", "Dune: Spice Wars", "SpellForce 3", "Warcraft Rumble", "Clash Mini", "Slay the Spire 2", "Across the Obelisk", "Wildfrost", "Dicey Dungeons", "Hand of Fate 2", "Thronebreaker: The Witcher Tales", "Shadowverse", "Eternal Card Game", "Artifact", "Tetris (Game Boy)", "Super Mario Land", "Donkey Kong Country 3: Dixie Kong's Double Trouble!", "Yoshi's Story", "Kirby's Dream Land", "Kirby's Epic Yarn", "Metroid II: Return of Samus", "Metroid: Samus Returns", "Castlevania (1986)", "Castlevania: Rondo of Blood", "Mega Man 3", "Mega Man X4", "Contra III: The Alien Wars", "Sunset Riders", "Cadillacs and Dinosaurs", "Captain Commando", "Snow Bros.", "Bubble Bobble", "Pang (Buster Bros.)", "Bomberman '94", "DuckTales (NES)", "Chip 'n Dale Rescue Rangers", "Aladdin (SNES / Mega Drive)", "Lion King, The (1994)", "Hercules (1997)", "Tarzan (1999)", "Toy Story 2: Buzz Lightyear to the Rescue", "Bugs Bunny: Lost in Time", "Sheep, Dog 'n' Wolf", "Hogs of War", "Worms World Party", "Worms W.M.D", "Re-Volt", "Midtown Madness", "Midtown Madness 2", "MotoGP 2", "Road Rash", "Carmageddon", "Vigilante 8", "Twisted Metal: Black", "SSX 3", "Amped 2", "Dave Mirra Freestyle BMX 2", "Skate 2", "Wii Sports Resort", "Mario Party Superstars", "Super Mario Party Jamboree", "Clubhouse Games: 51 Worldwide Classics", "Brain Age: Train Your Brain in Minutes a Day!", "Nintendogs + Cats", "Animal Crossing (GameCube)", "Harvest Moon 64", "Rune Factory 5", "Persona 5 Tactica", "Catherine: Full Body", "13 Sentinels: Aegis Rim", "Unicorn Overlord", "Dragon Quest III HD-2D Remake", "Clair Obscur: Expedition 33", "Grand Theft Auto VI"];
+const DECOYS = ["Super Mario Sunshine", "Super Mario 3D World", "Super Mario Bros 3", "Super Mario Wonder", "Super Mario Galaxy 2", "Luigi's Mansion", "Paper Mario", "Mario Party", "Mario Kart 64", "Mario Kart DS", "Super Smash Bros Melee", "Super Smash Bros Ultimate", "The Legend of Zelda Wind Waker", "The Legend of Zelda Twilight Princess", "The Legend of Zelda A Link to the Past", "The Legend of Zelda Skyward Sword", "Pokemon Diamond and Pearl", "Pokemon Emerald", "Pokemon Scarlet and Violet", "Pokemon X and Y", "Pokemon Legends Arceus", "Sonic Mania", "Sonic Generations", "Sonic Unleashed", "Donkey Kong 64", "Kirby and the Forgotten Land", "Metroid Dread", "Animal Crossing Wild World", "Splatoon 3", "Xenoblade Chronicles 2", "Fire Emblem Awakening", "Final Fantasy VIII", "Final Fantasy IX", "Final Fantasy XV", "Final Fantasy XVI", "Final Fantasy XII", "Kingdom Hearts Birth by Sleep", "Persona 3", "NieR Gestalt", "Ori and the Will of the Wisps", "Minecraft Dungeons", "Minecraft Legends", "Halo 2", "Halo 4", "Halo 5", "Halo Infinite", "Gears of War 2", "Gears 5", "Call of Duty Modern Warfare 3", "Call of Duty Black Ops 3", "Call of Duty Black Ops 6", "Call of Duty Ghosts", "Call of Duty WWII", "Call of Duty Warzone", "Battlefield 3", "Battlefield 2042", "Battlefield Bad Company 2", "Doom 3", "Doom 64", "Half-Life Alyx", "Portal Reloaded", "Team Fortress Classic", "Counter-Strike 1.6", "Counter-Strike 2", "Counter-Strike Source", "Left 4 Dead", "BioShock 2", "Fallout 76", "Fallout 2", "The Elder Scrolls III Morrowind", "The Elder Scrolls Online", "Mass Effect 3", "Mass Effect Andromeda", "Dragon Age Inquisition", "The Witcher 2", "Cyberpunk 2077 Phantom Liberty", "Baldur's Gate 2", "Red Dead Revolver", "GTA III", "GTA Liberty City Stories", "GTA Vice City Stories", "GTA Chinatown Wars", "GTA VI", "Max Payne 2", "Mafia II", "Mafia III", "Assassin's Creed", "Assassin's Creed Brotherhood", "Assassin's Creed Unity", "Assassin's Creed Origins", "Assassin's Creed Valhalla", "Assassin's Creed Shadows", "Far Cry 4", "Far Cry 5", "Far Cry Primal", "Prince of Persia The Sands of Time", "Uncharted 3", "God of War III", "God of War Chains of Olympus", "Ghost of Yotei", "Horizon Forbidden West", "Spider-Man 2", "Batman Arkham Origins", "Batman Arkham Knight", "Dark Souls II", "Demon's Souls", "Elden Ring Nightreign", "Metal Gear Solid 4", "Metal Gear Solid V", "Devil May Cry 3", "Resident Evil 7", "Resident Evil Village", "Resident Evil 3 Remake", "Silent Hill 3", "Silent Hill f", "Five Nights at Freddy's 2", "Five Nights at Freddy's Security Breach", "Street Fighter IV", "Street Fighter V", "Mortal Kombat 11", "Mortal Kombat X", "Tekken 5", "Tekken 8", "Crash Bandicoot 4", "Spyro Reignited Trilogy", "Need for Speed Carbon", "Need for Speed Hot Pursuit", "Need for Speed Heat", "Need for Speed Underground", "Midnight Club 3", "Forza Horizon 5", "Forza Motorsport", "Gran Turismo 7", "FIFA 23", "EA Sports FC 25", "PES 2013", "Pro Evolution Soccer 6", "Tony Hawk's Underground", "Guitar Hero World Tour", "Overwatch 2", "Dota", "World of Warcraft Classic", "StarCraft", "Diablo IV", "Age of Empires IV", "Age of Mythology", "Civilization V", "Command and Conquer Generals", "Heroes of Might and Magic V", "Mount and Blade II Bannerlord", "Angry Birds Space", "Angry Birds 2", "Plants vs Zombies 2", "Plants vs Zombies Garden Warfare", "Fruit Ninja 2", "Geometry Dash Meltdown", "Fortnite Festival", "PUBG Mobile", "Zenless Zone Zero", "Split Fiction", "Outer Worlds", "Risk of Rain", "Super Meat Boy Forever", "The Binding of Isaac Rebirth", "Slay the Spire 2", "Death Stranding 2", "Lethal League", "Helldivers", "The Sims", "The Sims 3", "The Sims 4", "SimCity 2000", "SimCity 3000", "Ms. Pac-Man", "Wii Sports Resort", "Wii Fit", "Ace Attorney Justice for All", "Life is Strange 2", "Monster Hunter World", "Monster Hunter Wilds", "Frostpunk 2", "Mirror's Edge Catalyst", "Little Nightmares", "Little Nightmares III", "Destiny", "Rainbow Six Vegas", "Total War Warhammer", "Total War Rome II", "Mega Man X", "Mega Man 11", "New Super Mario Bros Wii", "Kingdom Hearts Dream Drop Distance", "Magicka", "Duke Nukem Forever", "XCOM 2", "Final Fantasy VII Rebirth", "Kirby Air Riders", "Donkey Kong Bananza", "Doom 2", "Castlevania Aria of Sorrow", "Grim Fandango Remastered", "Age of War 2", "Strike Force Heroes 2", "Hearts of Iron III", "Europa Universalis V", "Bloons TD 6", "Electric Man", "Medieval Total War", "Subnautica Below Zero", "Clash Mini", "Brawlhalla", "Temple Run 2", "Call of Duty 2", "Titanfall", "Don't Starve", "Borderlands", "Borderlands 3", "Borderlands 4", "Castle Crashers Remastered", "Crysis", "Crysis 2", "Darksiders", "Darksiders III", "Divinity Original Sin", "Kingdom Come Deliverance II", "Sons of the Forest", "Overcooked 2", "Rust Console Edition", "Factorio Space Age", "Hello Neighbor 2", "Slime Rancher 2", "Superhot VR", "Worms World Party", "Worms W.M.D", "Chivalry Medieval Warfare", "Deep Rock Galactic Survivor", "Rogue Legacy 2", "Yakuza Kiwami", "Like a Dragon", "Payday 3", "Library of Ruina", "Lobotomy Corporation", "Plague Inc Evolved", "Postal", "Postal 4", "Metin2", "Knight Online", "Point Blank", "Silkroad Online", "Roblox", "Among Us VR", "Rocket League Sideswipe", "Phantom Blade Executioners", "Black Myth Wukong", "Astro Bot", "Omori", "Doki Doki Literature Club", "Cult of the Lamb", "Celeste 64", "Hotline Miami 2", "Shovel Knight Dig", "Inscryption", "Undertale Yellow", "Peak", "R.E.P.O.", "Content Warning", "Palworld", "Enshrouded", "Lies of P", "Hi-Fi Rush", "Apex Legends Mobile", "Paladins", "Smite"];
+let suggL = [], suggI = -1;
+function hideSugg(){ $('sugg').classList.add('hidden'); suggL = []; suggI = -1; }
+function showSugg(){
+  const q = norm($('textIn').value), qs = q.replace(/ /g, '');
+  if(q.length < 2 || $('textIn').disabled){ hideSugg(); return; }
+  const sc = g => { const n = norm(g); if(n.startsWith(q)) return 0; if((' ' + n).includes(' ' + q)) return 1; if(n.includes(q) || n.replace(/ /g, '').includes(qs)) return 2; return 9; };
+  suggL = uniq([...games, ...DECOYS]).map(g => [g, sc(g)]).filter(x => x[1] < 9).sort((a,b) => a[1] - b[1] || a[0].length - b[0].length).slice(0, 7).map(x => x[0]);
+  suggI = -1;
+  if(!suggL.length){ hideSugg(); return; }
+  $('sugg').innerHTML = suggL.map((g, i) => '<div data-i="' + i + '">' + esc(g) + '</div>').join('');
+  $('sugg').classList.remove('hidden');
+}
+function pickSugg(i){ $('textIn').value = suggL[i]; hideSugg(); $('textIn').focus(); }
+$('textIn').oninput = showSugg;
+$('textIn').onblur = () => setTimeout(hideSugg, 150);
+$('sugg').onpointerdown = e => { const d = e.target.closest('[data-i]'); if(!d) return; e.preventDefault(); pickSugg(+d.dataset.i); };
+$('textIn').onkeydown = e => {
+  const open = suggL.length > 0 && !$('sugg').classList.contains('hidden');
+  if(open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')){ e.preventDefault(); suggI = (suggI + (e.key === 'ArrowDown' ? 1 : -1) + suggL.length) % suggL.length; [...$('sugg').children].forEach((c, i) => c.classList.toggle('on', i === suggI)); return; }
+  if(e.key === 'Escape'){ hideSugg(); return; }
+  if(e.key === 'Enter'){ if(open && suggI >= 0){ e.preventDefault(); pickSugg(suggI); return; } hideSugg(); sendText(); }
+};
+const ROM = {ii:'2',iii:'3',iv:'4',v:'5',vi:'6',vii:'7',viii:'8',ix:'9',x:'10',xi:'11',xii:'12',xiii:'13',xiv:'14',xv:'15'};
+function norm(s){
+  return String(s).toLowerCase().replace(/[ıi̇]/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim()
+    .split(' ').filter(w => w && w !== 'the').map(w => ROM[w] || w).join(' ');
+}
+// Kısaltma: 'Bloons TD 5' -> btd5, 'Hearts of Iron IV' -> hoi4, 'GTA V' -> gta5, 'CS:GO' -> csgo
+function acr(s){
+  let o = '';
+  for(const w of String(s).split(/[\s:\-–]+/)){ const n = norm(w); if(!n) continue;
+    if(/^\d+$/.test(n)) o += n; else if(/^[A-Z]{2,4}$/.test(w)) o += n; else o += n[0]; }
+  return o;
+}
+const acrLoose = s => norm(s).split(' ').map(w => /^\d+$/.test(w) ? w : w[0]).join('');
+const noNum = s => s.split(' ').filter(w => !/^\d+$/.test(w)).join(' ');
+function lev(a, b){
+  let p = Array.from({length:b.length+1}, (_,j) => j);
+  for(let i=1;i<=a.length;i++){ const c=[i]; for(let j=1;j<=b.length;j++) c[j] = Math.min(p[j]+1, c[j-1]+1, p[j-1] + (a[i-1]===b[j-1]?0:1)); p = c; }
+  return p[b.length];
+}
+function isCorrect(ans, game){
+  const a = norm(ans); if(a.length < 2) return false;
+  const s = SERIES_OF[game];
+  const names = s ? [...SERIES[s], s, ...(SERIES_ALIAS[s] || [])] : [game];
+  const cands = names.flatMap(n => [n, ...n.split(':')]).map(norm).filter(Boolean);
+  const a0 = noNum(a), aS = a.replace(/ /g,''), aA = acrLoose(a);
+  const acrs = names.flatMap(n => [n, ...n.split(':')]).map(acr).filter(x => x.length >= 3);
+  if(acrs.some(x => aS === x || (a.includes(' ') && x.length >= 4 && aA === x))) return true;
+  return cands.some(c => { if(a === c || aS === c.replace(/ /g,'') || (c.length >= 4 && lev(a, c) <= Math.max(1, Math.floor(c.length * 0.2)))) return true;
+    const c0 = noNum(c); return c0 !== c && a0.length >= 4 && c0.length >= 4 && (a0 === c0 || lev(a0, c0) <= Math.floor(c0.length * 0.2)); });
+}
+// Franchise / seri sınıflandırması: tam oyun 100%, aynı seri 80%, aynı franchise 60%
+const FR_RULES = [
+ ['Mario', /\b(mario|luigi|yoshi|wario|warioware|princess peach)\b/, [['Yoshi', /yoshi/], ['Luigi', /luigi s mansion/], ['Wario', /wario/], ['Mario Kart', /mario kart/], ['Mario Party', /mario party/], ['Paper Mario', /paper mario|mario and luigi|mario luigi/], ['Mario Spor', /mario (tennis|golf|strikers)|mario rabbids/], ['3D Mario', /super mario (64|sunshine|galaxy|odyssey|3d)/], ['2D Mario', /super mario (bros|world|land|wonder)|new super mario|^mario$/]]],
+ ['Zelda', /\bzelda\b|hyrule/, [['Hyrule Warriors', /hyrule warriors/], ['3D Zelda', /ocarina|majora|wind waker|twilight princess|skyward|breath of wild|tears of kingdom/], ['2D Zelda', /link to past|link s awakening|minish|oracle of|link between|phantom hourglass|spirit tracks|echoes of wisdom/]]],
+ ['Pokemon', /\bpokemon\b/, [['Pokemon ana seri', /pokemon (red|blue|yellow|gold|silver|crystal|ruby|sapphire|emerald|firered|leafgreen|diamond|pearl|platinum|heartgold|soulsilver|black|white|x|sun|moon|sword|shield|scarlet|violet|omega|legends)/]]],
+ ['Sonic', /\bsonic\b/, [['Sonic yarış', /racing|all stars/], ['Sonic', /sonic/]]],
+ ['Donkey Kong', /donkey kong|diddy/, [['Donkey Kong Country', /country/]]],
+ ['Kirby', /\bkirby\b/, [['Kirby', /kirby/]]],
+ ['Metroid', /\bmetroid\b/, [['Metroid Prime', /prime/], ['2D Metroid', /metroid/]]],
+ ['Final Fantasy', /final fantasy|dissidia|crisis core|\bff\b/, [['FF Tactics', /tactics/], ['FF Online', /final fantasy 14/], ['FF yan oyun', /dissidia|crisis core/], ['Final Fantasy ana seri', /final fantasy|\bff\b/]]],
+ ['Kingdom Hearts', /kingdom hearts/, [['Kingdom Hearts', /kingdom hearts/]]],
+ ['Megami Tensei', /persona|shin megami|\bsmt\b/, [['Persona', /persona/], ['Shin Megami Tensei', /shin megami|\bsmt\b/]]],
+ ['Dragon Quest', /dragon quest/, [['Dragon Quest', /dragon quest/]]],
+ ['Xeno', /xenoblade|xenogears/, [['Xenoblade', /xenoblade/], ['Xenogears', /xenogears/]]],
+ ['Fire Emblem', /fire emblem/, [['Fire Emblem', /fire emblem/]]],
+ ['Halo', /\bhalo\b/, [['Halo', /halo/]]],
+ ['Gears of War', /\bgears\b/, [['Gears of War', /gears/]]],
+ ['Call of Duty', /call of duty|\bcod\b/, [['Modern Warfare', /modern warfare|call of duty 4|\bmw\b/], ['Black Ops', /black ops/], ['Warzone', /warzone/]]],
+ ['Battlefield', /battlefield/, [['Bad Company', /bad company/], ['Battlefield', /battlefield/]]],
+ ['Doom', /\bdoom\b/, [['Modern Doom', /doom (2016|eternal)/], ['Klasik Doom', /doom/]]],
+ ['Half-Life / Portal', /half life|black mesa|\bportal\b/, [['Half-Life', /half life|black mesa/], ['Portal', /portal/]]],
+ ['Counter-Strike', /counter strike|\bcs ?go\b|\bcs 2\b|\bcs 1 6\b/, [['Counter-Strike', /./]]],
+ ['Left 4 Dead', /left 4 dead|\bl4d\b/, [['Left 4 Dead', /./]]],
+ ['Team Fortress', /team fortress|\btf2\b/, [['Team Fortress', /./]]],
+ ['BioShock', /bioshock/, [['BioShock', /./]]],
+ ['Fallout', /fallout/, [['Klasik Fallout', /fallout (1997|2)$|fallout 1997/], ['3D Fallout', /fallout/]]],
+ ['The Elder Scrolls', /elder scrolls|skyrim|oblivion|morrowind|daggerfall/, [['Elder Scrolls Online', /online/], ['The Elder Scrolls', /./]]],
+ ['Mass Effect', /mass effect/, [['Mass Effect', /./]]],
+ ['Dragon Age', /dragon age/, [['Dragon Age', /./]]],
+ ['The Witcher', /witcher|gwent|thronebreaker/, [['Witcher yan oyun', /gwent|thronebreaker/], ['The Witcher', /witcher/]]],
+ ['Baldur s Gate', /baldur s gate/, [['Baldur s Gate', /./]]],
+ ['Divinity', /divinity/, [['Divinity Original Sin', /original sin/]]],
+ ['Diablo', /diablo/, [['Diablo', /./]]],
+ ['Souls', /dark souls|demon s souls|elden ring|bloodborne|sekiro/, [['Dark Souls', /dark souls|demon s souls/], ['Elden Ring', /elden ring/], ['Bloodborne', /bloodborne/], ['Sekiro', /sekiro/]]],
+ ['Red Dead', /red dead|\brdr\b/, [['Red Dead Redemption', /redemption|\brdr\b/]]],
+ ['GTA', /\bgta\b|grand theft auto/, [['GTA 3D dönemi', /(gta|grand theft auto) (3|vice city|san andreas|liberty city|chinatown)/], ['GTA HD dönemi', /(gta|grand theft auto) (4|5|6)/]]],
+ ['Max Payne', /max payne/, [['Max Payne', /./]]],
+ ['Mafia', /\bmafia\b/, [['Mafia', /./]]],
+ ['Assassin s Creed', /assassin s creed|\bac\b/, [['AC RPG dönemi', /origins|odyssey|valhalla|shadows/], ['AC klasik', /./]]],
+ ['Far Cry', /far cry/, [['Far Cry', /./]]],
+ ['Prince of Persia', /prince of persia/, [['Prince of Persia', /./]]],
+ ['Uncharted', /uncharted/, [['Uncharted', /./]]],
+ ['The Last of Us', /last of us|\btlou\b/, [['The Last of Us', /./]]],
+ ['God of War', /god of war/, [['God of War İskandinav', /2018|ragnarok/], ['God of War Yunan', /./]]],
+ ['Spider-Man', /spider man/, [['Spider-Man Insomniac', /ps4|miles morales|marvel s spider man|spider man 2$|spider man$/]]],
+ ['Batman', /batman/, [['Batman Arkham', /arkham/]]],
+ ['Metal Gear', /metal gear|\bmgs\b/, [['Metal Gear Solid', /solid|\bmgs\b/], ['Metal Gear Rising', /rising/]]],
+ ['Resident Evil', /resident evil|biohazard|\bre\s?\d/, [['Resident Evil', /./]]],
+ ['Silent Hill', /silent hill/, [['Silent Hill', /./]]],
+ ['Dead Space', /dead space/, [['Dead Space', /./]]],
+ ['Street Fighter', /street fighter/, [['Street Fighter', /./]]],
+ ['Tekken', /tekken/, [['Tekken', /./]]],
+ ['Mortal Kombat', /mortal kombat/, [['Mortal Kombat', /./]]],
+ ['Smash Bros', /smash bros/, [['Smash Bros', /./]]],
+ ['Crash Bandicoot', /crash bandicoot|crash team|\bcrash\b/, [['Crash yarış', /team racing|nitro|ctr/], ['Crash Bandicoot', /./]]],
+ ['Spyro', /spyro/, [['Spyro', /./]]],
+ ['Need for Speed', /need for speed|\bnfs\b/, [['Need for Speed', /./]]],
+ ['Forza', /forza/, [['Forza Horizon', /horizon/], ['Forza Motorsport', /motorsport/]]],
+ ['Gran Turismo', /gran turismo/, [['Gran Turismo', /./]]],
+ ['FIFA / EA FC', /\bfifa\b|ea sports fc/, [['FIFA / EA FC', /./]]],
+ ['PES', /pro evolution|\bpes\b|winning eleven|efootball/, [['PES', /./]]],
+ ['Tony Hawk', /tony hawk/, [['Tony Hawk', /./]]],
+ ['Warcraft', /warcraft|hearthstone/, [['World of Warcraft', /world of warcraft/], ['Warcraft RTS', /warcraft (2|3)/], ['Hearthstone', /hearthstone/]]],
+ ['StarCraft', /starcraft/, [['StarCraft', /./]]],
+ ['Age of Empires', /age of (empires|mythology)|\baoe\b/, [['Age of Empires', /age of empires|\baoe\b/], ['Age of Mythology', /mythology/]]],
+ ['Civilization', /civilization|\bciv\b/, [['Civilization', /./]]],
+ ['Total War', /total war/, [['Total War', /./]]],
+ ['Command and Conquer', /command and conquer|red alert/, [['Red Alert', /red alert/], ['Command and Conquer', /./]]],
+ ['Heroes of Might and Magic', /heroes of might|\bhomm\b/, [['Heroes of Might and Magic', /./]]],
+ ['Mount and Blade', /mount and blade|bannerlord/, [['Mount and Blade', /./]]],
+ ['The Sims', /\bsims\b/, [['The Sims', /./]]],
+ ['SimCity', /simcity/, [['SimCity', /./]]],
+ ['Angry Birds', /angry birds/, [['Angry Birds', /./]]],
+ ['Plants vs Zombies', /plants vs zombies|\bpvz\b/, [['Plants vs Zombies', /./]]],
+ ['Clash', /clash of clans|clash royale|clash mini/, [['Clash', /./]]],
+ ['Hollow Knight', /hollow knight|silksong/, [['Hollow Knight', /./]]],
+ ['Hades', /\bhades\b/, [['Hades', /./]]],
+ ['Ori', /\bori and\b/, [['Ori', /./]]],
+ ['Metro', /\bmetro (2033|last light|exodus)\b/, [['Metro', /./]]],
+ ['Tomb Raider', /tomb raider/, [['Tomb Raider', /./]]],
+ ['Hitman', /hitman/, [['Hitman', /./]]],
+ ['Splinter Cell', /splinter cell/, [['Splinter Cell', /./]]],
+ ['Borderlands', /borderlands|tiny tina/, [['Borderlands', /borderlands/]]],
+ ['Crysis', /crysis/, [['Crysis', /./]]],
+ ['Darksiders', /darksiders/, [['Darksiders', /./]]],
+ ['Payday', /payday/, [['Payday', /./]]],
+ ['Kingdom Come', /kingdom come/, [['Kingdom Come', /./]]],
+ ['Life is Strange', /life is strange/, [['Life is Strange', /./]]],
+ ['Monster Hunter', /monster hunter/, [['Monster Hunter', /./]]],
+ ['Yakuza', /yakuza|like a dragon|judgment/, [['Yakuza', /yakuza|like a dragon/], ['Judgment', /judgment/]]],
+ ['Castlevania', /castlevania|bloodstained/, [['Castlevania', /castlevania/]]],
+ ['Mega Man', /mega ?man/, [['Mega Man', /./]]],
+ ['Bayonetta', /bayonetta/, [['Bayonetta', /./]]],
+ ['Devil May Cry', /devil may cry|\bdmc\b/, [['Devil May Cry', /./]]],
+ ['NieR', /\bnier\b/, [['NieR', /./]]],
+ ['Undertale', /undertale|deltarune/, [['Undertale', /./]]],
+ ['Five Nights at Freddy s', /five nights|\bfnaf\b/, [['Five Nights at Freddy s', /./]]],
+ ['Minecraft', /minecraft/, [['Minecraft yan oyun', /dungeons|legends/], ['Minecraft', /./]]],
+ ['Terraria', /terraria/, [['Terraria', /./]]],
+ ['Dying Light', /dying light/, [['Dying Light', /./]]],
+ ['Subnautica', /subnautica/, [['Subnautica', /./]]],
+ ['Worms', /\bworms\b/, [['Worms', /./]]],
+ ['Rayman', /rayman/, [['Rayman', /./]]],
+ ['Wolfenstein', /wolfenstein/, [['Wolfenstein', /./]]],
+ ['Quake', /\bquake\b/, [['Quake', /./]]],
+ ['Star Wars', /star wars/, [['KOTOR', /knights of old republic/], ['Star Wars Jedi', /jedi/], ['Battlefront', /battlefront/]]],
+ ['Yüzüklerin Efendisi', /lord of rings|middle earth|battle for middle/, []],
+ ['Harry Potter', /harry potter|hogwarts/, []],
+ ['Paradox', /hearts of iron|europa universalis|crusader kings|stellaris|victoria/, [['Hearts of Iron', /hearts of iron|\bhoi\b/], ['Europa Universalis', /europa universalis|\beu\d?\b/], ['Crusader Kings', /crusader kings/]]],
+ ['Bloons', /bloons|\bbtd\b/, [['Bloons TD', /./]]],
+ ['Strike Force Heroes', /strike force heroes/, [['Strike Force Heroes', /./]]],
+ ['Overcooked', /overcooked/, [['Overcooked', /./]]],
+ ['Slime Rancher', /slime rancher/, [['Slime Rancher', /./]]],
+ ['Quantic Dream', /detroit become human|heavy rain|beyond two souls|fahrenheit/, []],
+];
+const FR_STRIP = s => s.replace(/^(sid meier s|marvel s|tom clancy s|peter jackson s) /, '');
+const famKey = n => FR_STRIP(n).split(' ').filter(w => w && !/^\d+$/.test(w)).slice(0, 2).join(' ');
+const FR_CACHE = new Map();
+function classify(name){
+  if(FR_CACHE.has(name)) return FR_CACHE.get(name);
+  const n = FR_STRIP(norm(name)); let out = null;
+  for(const [f, fre, ser] of FR_RULES){
+    if(!fre.test(n)) continue;
+    const s = ser.find(([, re]) => re.test(n));
+    out = { f, s: s ? s[0] : null }; break;
+  }
+  if(!out){ const k = SERIES_OF[name] || famKey(n); out = { f: k, s: k }; }
+  FR_CACHE.set(name, out); return out;
+}
+// Tam oyun eşleşmesi: isim (ya da kısaltma / küçük yazım hatası) aynı, sayılar aynı
+const canon = s => norm(s).replace(/\bgrand theft auto\b/g, 'gta').replace(/\bcounter strike global offensive\b/g, 'csgo').replace(/ s\b/g, 's');
+const nums = s => s.split(' ').filter(w => /^\d+$/.test(w)).join(' ');
+function isExact(ans, game){
+  const a = canon(ans), g = canon(game); if(a.length < 2) return false;
+  const a0 = a.replace(/ /g, ''), g0 = g.replace(/ /g, '');
+  if(a === g || a0 === g0) return true;
+  const x = acr(game); if(x.length >= 3 && a0 === x) return true;
+  // alt başlık / ayırt edici son kısım: "skyrim", "majoras mask", "ocarina of time"
+  if(a0.length >= 6 && a !== 'total war' && (' ' + g).endsWith(' ' + a) && !KNOWN_CANON().has(a)) return true;
+  if(nums(a) !== nums(g)) return false;
+  const tol = g.length >= 14 ? 2 : g.length >= 9 ? 1 : 0;
+  return !!tol && lev(a, g) <= tol;
+}
+// Yazılan metni bilinen bir oyun ismine oturtup sınıflandır
+function classifyAns(ans){
+  const a = canon(ans), a0 = a.replace(/ /g, '');
+  for(const g of KNOWN_NAMES()) if(isExact(ans, g)) return classify(g);
+  if(a0.length >= 5) for(const g of KNOWN_NAMES()){ const c = canon(g); if((' ' + c + ' ').includes(' ' + a + ' ') && classify(g).f === classify(ans).f) return classify(g); }
+  return classify(ans);
+}
+let KNOWN_CACHE = null, KNOWN_CANON_C = null;
+const KNOWN_CANON = () => KNOWN_CANON_C || (KNOWN_CANON_C = new Set(KNOWN_NAMES().map(canon)));
+const KNOWN_NAMES = () => KNOWN_CACHE || (KNOWN_CACHE = uniq([...games, ...EXTRA_OPTS]));
+// 1 = tam oyun, 0.8 = aynı seri, 0.6 = aynı franchise, 0 = yanlış
+function answerLevel(ans, game, isText){
+  if(isExact(ans, game)) return 1;
+  const A = isText ? classifyAns(ans) : classify(ans), G = classify(game);
+  if(A.s && A.s === G.s) return 0.8;
+  if(A.f && A.f === G.f) return 0.6;
+  return 0;
+}
+const LEAD_PEN = 150; // lider yanlış yaparsa / cevap vermezse kaybettiği puan
+const speedPts = (t, span) => 500 + Math.round(500 * Math.max(0, 1 - t / span));
+$('opts').onclick = e => {
+  const b = e.target.closest('.opt'); if(!b || b.disabled) return;
+  const r = R.round; if(!r || now() > r.deadline || (R.reveal && R.reveal.n === r.n)) return;
+  myAnswer = +b.dataset.i;
+  b.classList.add('picked'); enableOptions(false);
+  room.child('answers/' + r.n + '/' + pid).set({ i:myAnswer, t:Math.max(0, now() - r.startAt), j: jokUsedN === r.n ? 1 : 0 });
+  setStatus('Cevabın alındı, bekleniyor...', true);
+};
+function onReveal(){
+  const v = R.reveal, r = R.round;
+  renderPlayers();
+  if(!v || !r || v.n !== r.n || R.state === 'lobby' || R.state === 'end') return;
+  clearTimers(); $('unlock').classList.add('hidden'); updJoker(); clearEffects(true);
+  $('cover').classList.add('off');
+  if(revealedN !== v.n){ revealedN = v.n; try{ yt.playVideo(); }catch(e){} }
+  $('timeLbl').textContent = 'Cevap';
+  for(const b of $('opts').querySelectorAll('.opt')){
+    const i = +b.dataset.i; b.disabled = true;
+    if(i === v.idx) b.classList.add('right');
+    else if(v.lv && v.lv[i] > 0) b.classList.add('part');
+    else if(i === myAnswer) b.classList.add('wrong');
+  }
+  const mine = R.players[pid] && R.players[pid].last;
+  const myL = r.ansMode === 'text' ? ((v.list || []).find(x => x.id === pid) || {}).lvl : (myAnswer === v.idx ? 1 : (v.lv || [])[myAnswer]);
+  const lvTxt = myL === 0.8 ? 'Seri doğru! (%80)' : myL === 0.6 ? 'Franchise doğru! (%60)' : 'Doğru!';
+  const wA = R.pow && R.pow.n === v.n && R.pow.res === 'ayna' ? R.pow : null;
+  const resMsg = wA && pid === wA.lead && myL > 0 && !mine ? 'Doğru ama ayna turu: puanın ' + wA.whoName + ' oyuncusuna gitti' : wA && pid === wA.who && mine > 0 ? 'Ayna turu: +' + mine + ' puan' : myAnswer === null ? (mine < 0 ? 'Cevap vermedin, lider cezası: ' + mine + ' puan' : 'Cevap vermedin') : mine > 0 ? lvTxt + ' +' + mine + ' puan' : mine < 0 ? 'Lider cezası: ' + mine + ' puan' : 'Yanlış';
+  $('result').innerHTML = `<div class="name">${esc(v.game)}</div><div class="dim">${esc(v.title || '')}</div><div style="margin-top:8px">${esc(resMsg)}</div>` +
+    (v.list ? `<div class="alist${isHost ? ' host' : ''}">${v.list.map((a,k) => `<div class="${a.ok ? 'ok' : 'no'}"><span><b>${esc(a.name)}</b>: ${esc(a.txt)}${a.j ? ' (joker)' : ''}${a.fx ? ' <small>(elle düzeltildi)</small>' : ''}</span><span>${a.ok ? (a.lvl === 0.8 ? '(seri) ' : a.lvl === 0.6 ? '(franchise) ' : '') + '+' + a.pts : '✗'}${isHost ? `<button class="fix" data-k="${k}">${a.ok ? 'Yanlış say' : 'Doğru say'}</button>` : ''}</span></div>`).join('')}${isHost ? '<small>Yanlış değerlendirilen bir cevabı yanındaki düğmeyle düzeltebilirsin.</small>' : ''}</div>` : '') +
+    (v.vid ? `<div class="vote">Bu parça iyi bir seçim miydi? <button data-v="up" ${voted[v.n] ? 'disabled' : ''} class="${voted[v.n] === 'up' ? 'on' : ''}">👍</button><button data-v="down" ${voted[v.n] ? 'disabled' : ''} class="${voted[v.n] === 'down' ? 'on' : ''}">👎</button></div>` : '');
+  $('result').classList.remove('hidden');
+}
+
+/* ===== oda kurucusu (oyunu yöneten) ===== */
+// Lobide ayar paneli: oyun bitince odayı kuran ayarları değiştirip yeniden başlatabilir
+const SET_IDS = ['rounds','listen','startMode','mode','ansMode','diff','theme','teams','jokers'];
+function buildLobbySettings(){
+  const row = $('lobbySetRow'); if(row.childElementCount) return;
+  for(const id of SET_IDS){
+    const d = document.createElement('div'), l = document.createElement('label'), c = $(id).cloneNode(true);
+    l.textContent = document.querySelector('label[for="' + id + '"]').textContent; c.id = 'L_' + id; l.htmlFor = c.id; c.value = $(id).value;
+    d.append(l, c); row.appendChild(d);
+  }
+  $('L_teams').onchange = () => { if(room) room.update({ teams: +$('L_teams').value }); };
+}
+function readLobbySettings(){
+  if(!$('L_rounds')) return;
+  const v = id => $('L_' + id).value;
+  H.total = +v('rounds'); H.listen = +v('listen'); H.startMode = v('startMode'); H.mode = v('mode'); H.ansMode = v('ansMode'); H.diff = v('diff'); H.theme = v('theme'); H.teams = +v('teams'); H.jokers = +v('jokers');
+}
+$('startBtn').onclick = async () => { prime(); readLobbySettings(); await room.update({ teams: H.teams || 0, total: H.total }); hostStart(); };
+$('againBtn').onclick = async () => {
+  const ups = {};
+  for(const id in R.players){ ups['players/' + id + '/score'] = 0; ups['players/' + id + '/last'] = 0; ups['players/' + id + '/jk'] = 0; ups['players/' + id + '/jb'] = 0; ups['players/' + id + '/pw'] = null; }
+  ups.answers = null; ups.round = null; ups.reveal = null; ups.wheel = null; ups.pow = null; ups.state = 'lobby';
+  lastKey = '';
+  await room.update(ups);
+};
+$('leaveBtn').onclick = () => location.reload();
+function hostStart(){
+  H.pool = shuffle(gamesFor(H.diff)); H.n = 0; H.wheelN = 0;
+  const ups = { state:'play', total:H.total }, tn = R.teams || 0;
+  if(tn){ // takımı olmayanları en az kişili takıma koy
+    const cnt = Array(tn).fill(0), ids = Object.keys(R.players);
+    ids.forEach(id => { const t = R.players[id].team; if(t >= 1 && t <= tn) cnt[t-1]++; });
+    ids.forEach(id => { const t = R.players[id].team; if(!(t >= 1 && t <= tn)){ const k = cnt.indexOf(Math.min(...cnt)); cnt[k]++; ups['players/' + id + '/team'] = k + 1; } });
+  }
+  room.update(ups);
+  hostNext();
+}
+async function hostNext(){
+  clearInterval(H.timer); clearTimeout(H.nextT);
+  if(H.n >= H.total){ room.update({ state:'end' }); return; }
+  if(!H.pool.length) H.pool = shuffle(gamesFor(H.diff));
+  H.n++; H.game = H.pool.pop();
+  const half = H.n === Math.floor(H.total / 2) + 1, late = H.total >= 8 && H.n === H.total - 1; // çark: oyunun yarısında ve son 2 turdan önce
+  if((half || late) && H.total >= 4 && H.wheelN !== H.n){ H.wheelN = H.n; // yarıda ayrıca puan tablosunun alt yarısına +1 joker
+    const l = ranked().filter(p => p.online);
+    if(l.length >= 2){ const u = {}; if(half) l.slice(Math.ceil(l.length / 2)).forEach(p => u['players/' + p.id + '/jb'] = (p.jb || 0) + 1);
+      const who = l[l.length - 1], lead = l[0], res = WHEEL[Math.floor(Math.random() * WHEEL.length)][0];
+      u['hs/wheelN'] = H.n; u.wheel = { n:H.n, who:who.id, whoName:who.name, lead:lead.id, leadName:lead.name, res, t:now() };
+      if(POW_NAME[res]) u['players/' + who.id + '/pw'] = res; // gizli kapak / ayna / casus: oyuncu istediği turda kullanır
+      if(res === 'puan') u['players/' + who.id + '/score'] = (who.score || 0) + 1000;
+      if(res === 'joker') u['players/' + who.id + '/jb'] = (u['players/' + who.id + '/jb'] || who.jb || 0) + 2;
+      room.update(u); H.wheelDelay = 8500; }
+  }
+  setStatus('Şarkı aranıyor...', true);
+  try{
+    H.results = orderPool(await getPool(H.game)); H.idx = 0;
+    issueRound();
+  }catch(e){
+    H.n--; setStatus(e.message);
+  }
+}
+const GENRE = {}; for(const [k, gs] of Object.entries({"Platform": ["Super Mario Bros", "Super Mario 64", "Super Mario Galaxy", "Super Mario Odyssey", "Sonic the Hedgehog", "Sonic Adventure 2", "Donkey Kong Country", "Kirby Super Star", "Celeste", "Cuphead", "Shovel Knight", "Crash Bandicoot", "Spyro the Dragon", "Rayman Legends", "Super Meat Boy", "Mega Man 3", "Super Mario World", "New Super Mario Bros", "Super Mario Bros 2", "Kirby's Dream Land", "Mega Man 2", "Sonic the Hedgehog 3", "Donkey Kong Country 2", "Geometry Dash", "Sonic Frontiers", "Sly Cooper", "Ratchet and Clank", "Jak and Daxter", "Clustertruck", "SpeedRunners", "Transformice", "BattleBlock Theater"], "Metroidvania": ["Hollow Knight", "Hollow Knight Silksong", "Ori and the Blind Forest", "Ori and the Will of the Wisps", "Super Metroid"], "Aksiyon-macera": ["The Legend of Zelda Ocarina of Time", "The Legend of Zelda Breath of the Wild", "The Legend of Zelda Tears of the Kingdom", "The Legend of Zelda Majora's Mask", "Metroid Prime", "Prince of Persia", "Uncharted 2", "Uncharted 4", "The Last of Us", "The Last of Us Part II", "God of War 2018", "God of War Ragnarok", "Ghost of Tsushima", "Horizon Zero Dawn", "Spider-Man PS4", "Batman Arkham City", "Batman Arkham Asylum", "Shadow of the Colossus", "Assassin's Creed II", "Assassin's Creed Black Flag", "Assassin's Creed Odyssey", "Tomb Raider", "Infamous", "Infamous Second Son", "Yakuza 0", "Sea of Thieves"], "Hack and slash": ["Devil May Cry 5", "Bayonetta 2", "Bayonetta 3", "Metal Gear Rising Revengeance", "God of War 1", "God of War II", "God of War III", "Darksiders II", "Phantom Blade Zero", "Chivalry 2"], "Soulslike": ["Bloodborne", "Dark Souls", "Dark Souls III", "Elden Ring", "Sekiro", "Black Myth Wukong"], "Açık dünya aksiyon": ["GTA San Andreas", "GTA Vice City", "GTA IV", "GTA V", "Red Dead Redemption", "Red Dead Redemption 2", "Mafia", "Bully"], "Gizlilik": ["Metal Gear Solid", "Metal Gear Solid 3 Snake Eater"], "FPS": ["Halo", "Halo 3", "Halo Reach", "Call of Duty Modern Warfare 2", "Call of Duty Black Ops Zombies", "Call of Duty Black Ops", "Call of Duty Black Ops 2", "Call of Duty 4 Modern Warfare", "Battlefield 1", "Battlefield 4", "Doom 2016", "Doom Eternal", "Doom 1993", "Half-Life", "Half-Life 2", "Team Fortress 2", "Counter-Strike Global Offensive", "Left 4 Dead 2", "BioShock", "BioShock Infinite", "Far Cry 3", "Titanfall 2", "Ultrakill", "Crysis 3", "Metro 2033", "Metro Last Light", "Metro Exodus", "Duke Nukem", "Wolfteam", "Zula", "Valorant", "Overwatch", "Destiny 2", "Rainbow Six Siege", "Superhot", "Deus Ex", "System Shock", "Prey", "Borderlands 2", "Payday 2", "Ready or Not", "The Finals", "Deep Rock Galactic", "Postal 2", "Mirror's Edge"], "TPS (üçüncü şahıs nişancı)": ["Gears of War", "Max Payne", "Max Payne 3", "Warframe", "Helldivers 2"], "Battle royale": ["Fortnite", "PUBG", "Apex Legends"], "Bulmaca": ["Tetris", "Portal", "Portal 2", "Candy Crush Saga", "Angry Birds", "Fireboy and Watergirl", "PICO PARK", "Limbo", "Katamari Damacy", "Bad Ice-Cream"], "RPG": ["Final Fantasy VII", "Final Fantasy X", "Final Fantasy VI", "Final Fantasy VII Remake", "Chrono Trigger", "Kingdom Hearts", "Kingdom Hearts II", "Kingdom Hearts III", "Persona 5", "Persona 4", "Persona 3 Reload", "NieR Automata", "NieR Replicant", "Undertale", "Deltarune", "Fallout 3", "Fallout 4", "Fallout New Vegas", "The Elder Scrolls V: Skyrim", "The Elder Scrolls IV: Oblivion", "Mass Effect", "Mass Effect 2", "Dragon Age Origins", "The Witcher 3", "Cyberpunk 2077", "Baldur's Gate 3", "Disco Elysium", "Divinity Original Sin 2", "Kingdom Come Deliverance", "Fire Emblem Three Houses", "Pokemon Red and Blue", "Pokemon Gold and Silver", "Pokemon Black and White", "Pokemon Platinum", "Pokemon Sword and Shield", "Genshin Impact", "Honkai Star Rail", "Wuthering Waves", "Limbus Company", "Clair Obscur: Expedition 33", "Hogwarts Legacy", "Diablo II", "Diablo III", "Monster Hunter Rise", "Mount and Blade Warband", "Kenshi", "Hyper Light Drifter"], "MMORPG": ["World of Warcraft", "Final Fantasy XIV", "Ultima Online", "Albion Online", "Metin2", "Silkroad Online"], "MOBA": ["League of Legends", "Dota 2", "Brawl Stars"], "Strateji": ["Warcraft III", "StarCraft II", "Age of Empires II", "Age of Empires III", "Civilization IV Baba Yetu", "Civilization VI", "Command and Conquer Red Alert", "Heroes of Might and Magic III", "Hearts of Iron IV", "Europa Universalis IV", "Rome Total War", "Medieval II: Total War", "Frostpunk", "Age of War", "Stick War", "Kingdom Two Crowns", "Clash of Clans", "Clash Royale", "Plague Inc", "Worms Armageddon", "Raft Wars", "Colony", "Pikmin"], "Kule savunma": ["Bloons TD 5", "Plants vs Zombies", "Dungeon Defenders"], "Dövüş": ["Street Fighter II", "Street Fighter 6", "Mortal Kombat", "Tekken 3", "Tekken 7", "Super Smash Bros Brawl", "Super Smash Bros Ultimate", "Electric Man 2"], "Aksiyon": ["Gun Mayhem", "Strike Force Heroes", "Broforce", "Castle Crashers", "Magicka 2", "Hotline Miami", "Katana Zero", "Henry Stickmin"], "Yarış": ["Mario Kart 8", "Mario Kart Wii", "Crash Team Racing", "Need for Speed Most Wanted", "Need for Speed Underground 2", "Burnout Paradise", "Forza Horizon 4", "Initial D", "Hill Climb Racing", "Happy Wheels"], "Spor": ["Rocket League", "FIFA 14", "FIFA 99", "PES 2013", "Tony Hawk's Pro Skater 2", "Wii Sports"], "Ritim": ["Guitar Hero III"], "Simülasyon": ["Animal Crossing New Horizons", "Stardew Valley", "The Sims 2", "SimCity 4", "Slime Rancher", "Dinkum", "Papers Please", "Schedule I", "Satisfactory", "Factorio", "Splatoon 2", "HuniePop"], "Hayatta kalma": ["Terraria", "Minecraft", "Subnautica", "The Forest", "Rust", "Valheim", "Don't Starve Together", "ARK Survival Evolved", "Palworld", "Grounded", "Barotrauma", "Unturned", "Dying Light"], "Korku": ["Five Nights at Freddy's", "Resident Evil 4", "Resident Evil 2 Remake", "Silent Hill 2", "Little Nightmares II", "Hello Neighbor", "Lethal Company", "R.E.P.O.", "Friday the 13th The Game", "No More Room in Hell", "Doki Doki Literature Club"], "Roguelike": ["Hades", "Hades II", "Dead Cells", "The Binding of Isaac", "Slay the Spire", "Risk of Rain 2", "Rogue Legacy", "Balatro", "Vampire Survivors"], "Hikâye odaklı macera": ["Journey", "Outer Wilds", "Life is Strange", "Detroit Become Human", "Heavy Rain", "Beyond Two Souls", "Fahrenheit", "The Walking Dead", "Death Stranding", "It Takes Two", "Grim Fandango", "Ace Attorney", "Stray", "Dispatch"], "Parti": ["Among Us", "Fall Guys", "Overcooked"], "Sonsuz koşu": ["Subway Surfers", "Temple Run", "Jetpack Joyride"], "Arcade": ["Pac-Man", "Fruit Ninja"]})) for(const g of gs) GENRE[g] = k;
+Object.assign(GENRE, {"Deadbolt": "Aksiyon", "The Long Dark": "Hayatta kalma", "Tribes of Midgard": "Hayatta kalma", "Blasphemous": "Metroidvania", "Supraland": "Bulmaca", "Quantum Break": "TPS (üçüncü şahıs nişancı)", "Control": "Aksiyon-macera", "Valiant Hearts": "Hikâye odaklı macera", "HighFleet": "Strateji", "Watch Dogs": "Açık dünya aksiyon", "Outlast": "Korku", "STALKER Shadow of Chernobyl": "FPS", "Bad Piggies": "Bulmaca", "Oxygen Not Included": "Simülasyon", "Cult of the Lamb": "Roguelike", "Foxhole": "Strateji", "Sumotori Dreams": "Dövüş", "Robocraft": "Aksiyon", "Stick Fight The Game": "Dövüş", "Icy Tower": "Platform", "Days Gone": "Açık dünya aksiyon", "PlateUp": "Simülasyon", "Serious Sam": "FPS", "LittleBigPlanet": "Platform", "Company of Heroes 2": "Strateji", "Kingdom Rush": "Kule savunma", "Jacksmith": "Simülasyon"});
+let frG = null;
+function frGroups(){ // seri -> o serideki oyunlar (şık listesi için, bir kez hesaplanır)
+  if(frG) return frG; frG = new Map();
+  for(const g of uniq([...games, ...EXTRA_OPTS])){ const c = classify(g); if(!c || !c.s) continue; if(!frG.has(c.s)) frG.set(c.s, []); frG.get(c.s).push(g); }
+  return frG;
+}
+async function issueRound(){
+  clearInterval(H.timer); clearTimeout(H.nextT);
+  const v = H.results[H.idx];
+  if(!v || !v.id){ H.n--; hostNext(); return; }
+  // 16 şık: 1-2 tanesi aynı seriden / franchise'tan (kısmi puan), kalanlar oyun listesinden ve EXTRA_OPTS'tan; benzer şıklar yan yana çıkmaz
+  const NOPT = 16, picked = [H.game], usedS = new Set([seriesKey(H.game)]);
+  const fam = g => norm(String(g).split(':')[0]).replace(/^(sid meier s|marvel s|tom clancy s) /, '').split(' ').filter(w => !/^\d+$/.test(w)).slice(0, 2).join(' ');
+  const fams = new Set([fam(H.game)]);
+  const near = { 0.8: [], 0.6: [] };
+  for(const g of uniq([...games, ...EXTRA_OPTS])){ if(g === H.game) continue; const l = answerLevel(g, H.game, false); if(l === 0.8 || l === 0.6) near[l].push(g); }
+  for(const [l, p] of [[0.8, 0.45], [0.6, 0.3]]){ const c = shuffle(near[l]).find(g => !picked.some(o => o !== H.game && (isExact(g, o) || isExact(o, g)))); if(c && Math.random() < p){ picked.push(c); fams.add(fam(c)); usedS.add(seriesKey(c)); } }
+  const clash = g => fams.has(fam(g)) || picked.some(o => answerLevel(g, o, false) > 0 || answerLevel(o, g, false) > 0);
+  // Şaşırtma: başka serilerden de 3 tane "aynı seriden iki oyun" çifti koy, cevabın serisi göze batmasın
+  const ansC = classify(H.game) || {};
+  let pairs = 0;
+  for(const [s, l] of shuffle([...frGroups().entries()])){
+    if(pairs >= 3 || picked.length > NOPT - 2) break;
+    if(l.length < 2 || s === ansC.s || (classify(l[0]) || {}).f === ansC.f) continue;
+    const c = shuffle(l).filter(g => g !== H.game && !clash(g));
+    const a = c[0], b = a && c.find(x => x !== a && canon(x) !== canon(a) && !isExact(x, a) && !isExact(a, x));
+    if(!b) continue;
+    picked.push(a, b); for(const g of [a, b]){ fams.add(fam(g)); usedS.add(seriesKey(g)); } pairs++;
+  }
+  for(const pool of [[...gamesFor(H.diff), ...EXTRA_OPTS], games]){
+    for(const g of shuffle(uniq(pool).filter(g => g !== H.game))){ if(picked.length >= NOPT) break; const k = seriesKey(g); if(usedS.has(k) || clash(g)) continue; usedS.add(k); fams.add(fam(g)); picked.push(g); }
+    if(picked.length >= NOPT) break;
+  }
+  const options = shuffle(picked);
+  H.lv = options.map(o => o === H.game ? 1 : answerLevel(o, H.game, false));
+  H.correct = options.indexOf(H.game);
+  H.mode = 'cover'; const coverMode = true; // artık sadece kapak modu var
+  const mult = (H.total >= 5 && H.n > H.total - 2) ? 1.5 : 1;
+  // Hızlı tur: arada bir (ilk tur ve çift puanlı turlar hariç) 5 sn dinletilir, şarkının hep ortasından
+  const fast = H.n > 1 && mult === 1 && H.listen > 5 && Math.random() < 0.2;
+  const am = H.ansMode === 'mix' ? (Math.random() < 0.5 ? 'text' : 'opts') : H.ansMode;
+  const listen = fast ? 5 : (H.listen || 30);
+  const dur = v.dur || 180;
+  let start = 0;
+  if(fast){ const lo = Math.floor(dur * 0.25), hi = Math.max(lo, Math.floor(Math.min(dur * 0.6, dur - listen - 5))); start = lo + Math.floor(Math.random() * (hi - lo + 1)); }
+  else if(H.startMode === 'mid'){ const hi = Math.max(0, Math.min(dur / 3, dur - listen - 5)); start = hi > 8 ? Math.floor(8 + Math.random() * (hi - 8)) : Math.floor(hi); }
+  H.recent.push(v.id); if(H.recent.length > 60) H.recent.shift();
+  const cover = coverMode ? await fetchCover(H.game, v.id) : '';
+  if(H.results[H.idx] !== v) return;
+  const startAt = now() + 3500 + (H.wheelDelay || 0); H.wheelDelay = 0;
+  const deadline = startAt + Math.max(listen, 12) * 1000;
+  const ups = {};
+  ups['answers/' + H.n] = null;
+  ups.reveal = null;
+  ups.state = 'play';
+  const zero = options.map((_, i) => i).filter(i => H.lv[i] === 0);
+  const elim = shuffle(zero).slice(0, Math.max(1, zero.length - 3));
+  const hint = H.game.split(' ').map(w => /^[0-9IVX]+\W*$/.test(w) ? w : [...w].map((ch, i, a) => i === 0 || !/[\p{L}\p{N}]/u.test(ch) || !/[\p{L}\p{N}]/u.test(a[i-1]) ? ch : '_').join('')).join('   ');
+  const rkL = ranked();
+  // Son 2 oyuncu liderden 1500+ puan gerideyse tura ipucuyla başlar (puan yarıya inmez)
+  const help = {}; if(rkL.length >= 3){ const top = rkL[0].score || 0; for(const p of rkL.slice(-2)) if(top - (p.score || 0) >= 1500) help[p.id] = 1; }
+  ups.round = { help, dance: mult > 1 && rkL.length > 1 && (rkL[0].score || 0) - (rkL[1].score || 0) > 1000 ? rkL[0].id : '', lead: rkL.length > 1 && (rkL[0].score || 0) > (rkL[1].score || 0) ? rkL[0].id : '', mult, fast:fast ? 1 : 0, genre:GENRE[H.game] || '', n:H.n, total:H.total, videoId:v.id, start, listen, options, startAt, deadline, mode:H.mode, cover, ansMode:am, jok:H.jokers || 0, elim, hint };
+  ups.hs = JSON.parse(JSON.stringify({ n:H.n, game:H.game, correct:H.correct, lv:H.lv, vid:v.id, title:v.title || '', dur:v.dur || 0, wheelN:H.wheelN || 0, set:{ total:H.total, listen:H.listen, startMode:H.startMode, mode:H.mode, ansMode:H.ansMode, diff:H.diff, theme:H.theme, teams:H.teams, jokers:H.jokers } }));
+  room.update(ups);
+  H.timer = setInterval(hostCheck, 500);
+}
+async function hostCheck(){
+  const r = R.round; if(!r || r.n !== H.n) return;
+  const online = Object.entries(R.players).filter(([,p]) => p.online).map(([id]) => id);
+  const ans = (await room.child('answers/' + H.n).get()).val() || {};
+  const all = online.length > 0 && online.every(id => ans[id]);
+  if(now() >= r.deadline || all) hostReveal(ans);
+}
+async function hostReveal(ansIn){
+  clearInterval(H.timer);
+  const r = R.round; if(!r || r.n !== H.n) return;
+  const ans = ansIn || (await room.child('answers/' + H.n).get()).val() || {};
+  const span = r.deadline - r.startAt;
+  const ups = {}, list = [], mult = r.mult || 1;
+  const rk = ranked(), lead = rk.length > 1 && (rk[0].score || 0) - (rk[1].score || 0) > 700 ? rk[0].id : null; // ikinciyle arasında 700'den fazla fark varsa
+  const wA = R.pow && R.pow.n === H.n && R.pow.res === 'ayna' && R.players[R.pow.who] && R.players[R.pow.lead] ? R.pow : null; let mirror = 0;
+  const wC = R.wheel && R.wheel.res === 'cift' && (R.wheel.n === H.n || R.wheel.n + 1 === H.n) ? R.wheel : null; // çift puan: çark turu + sonraki tur
+  for(const id in R.players){
+    const a = ans[id];
+    const lvl = a ? (r.ansMode === 'text' ? answerLevel(a.txt, H.game, true) : (a.i === H.correct ? 1 : (H.lv || [])[a.i] || 0)) : 0, ok = lvl > 0;
+    let pts = ok ? Math.round(speedPts(a.t, span) * lvl * (a.j ? 0.5 : 1) * mult) : 0;
+    if(!ok && id === lead && R.players[id].online) pts = -LEAD_PEN;
+    if(wC && id === wC.who && pts > 0) pts *= 2;
+    if(wA && id === wA.lead && pts > 0){ mirror = pts; pts = 0; }
+    if(a && r.ansMode === 'text') list.push({ id, name:R.players[id].name, txt:a.txt, t:a.t, ok, pts, j:a.j ? 1 : 0, lvl });
+    ups['players/' + id + '/score'] = (R.players[id].score || 0) + pts;
+    ups['players/' + id + '/last'] = pts;
+  }
+  if(mirror){ const k = 'players/' + wA.who; ups[k + '/score'] = (ups[k + '/score'] ?? (R.players[wA.who].score || 0)) + mirror; ups[k + '/last'] = (ups[k + '/last'] || 0) + mirror; }
+  const v = H.results[H.idx] || {};
+  ups.reveal = { n:H.n, idx:H.correct, game:H.game, title:v.title || '', g:gkey(H.game), vid:v.id || '', lv: r.ansMode === 'text' ? null : (H.lv || null) };
+  if(list.length) ups.reveal.list = list.sort((x,y) => x.t - y.t);
+  ups.state = 'reveal';
+  await room.update(ups);
+  H.nextT = setTimeout(hostNext, r.ansMode === 'text' ? 14000 : 9000);
+}
+$('result').onclick = async e => {
+  const d = e.target.closest('.alist button.fix');
+  if(!d || !isHost || !R.reveal || !R.reveal.list || R.state !== 'reveal') return;
+  const k = +d.dataset.k, it = R.reveal.list[k], r = R.round; if(!it || !r) return;
+  const ok = !it.ok, pts = ok ? Math.round(speedPts(it.t, r.deadline - r.startAt) * (it.j ? 0.5 : 1) * (r.mult || 1)) : 0;
+  const ups = {};
+  ups['reveal/list/' + k + '/ok'] = ok; ups['reveal/list/' + k + '/pts'] = pts; ups['reveal/list/' + k + '/fx'] = 1; ups['reveal/list/' + k + '/lvl'] = ok ? 1 : 0;
+  ups['players/' + it.id + '/score'] = ((R.players[it.id] || {}).score || 0) - (it.pts || 0) + pts;
+  ups['players/' + it.id + '/last'] = pts;
+  clearTimeout(H.nextT); H.nextT = setTimeout(hostNext, 10000);
+  await room.update(ups);
+};
+$('skipBtn').onclick = () => {
+  if(R.state !== 'play') return;
+  const v = H.results[H.idx]; if(v){ dropFromCache(H.game, v.id); markBad(H.game, v.id); }
+  H.idx++; issueRound();
+};
+$('nextBtn').onclick = () => { if(R.state === 'reveal') hostNext(); else if(R.state === 'play') hostReveal(); };
+$('endBtn').onclick = () => { clearInterval(H.timer); clearTimeout(H.nextT); room.update({ state:'end' }); };
+
+$('hdrInfo').textContent = $('hdrInfo').textContent || games.length + ' oyun';
+}
+</script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>
