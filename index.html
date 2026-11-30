@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Oyun Müziği Quiz</title>
+<title>Videogamemusicdle</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -111,6 +111,18 @@ tr.me td:first-child{color:var(--blue);font-weight:700}
 .jbtn{margin-top:10px;width:100%}
 .hint{text-align:center;font:700 22px/1.4 monospace;letter-spacing:3px;color:var(--acc);margin-top:10px;word-break:break-word}
 .opt.elim{opacity:.25;text-decoration:line-through}
+.drows{display:grid;gap:6px;margin-top:14px}
+.drows div{min-height:40px;border:2px solid var(--line);border-radius:10px;padding:8px 12px;background:#0c1524;font-weight:600;display:flex;align-items:center;gap:8px}
+.drows div.wrong{border-color:var(--bad);background:#3a1620}
+.drows div.part{border-color:#e0b020;background:#3a3010}
+.drows div.skip{color:var(--dim)}
+.drows div.right{border-color:var(--ok);background:#0f3a2c}
+.drows div.cur{border-color:var(--blue)}
+#dMarks{position:absolute;inset:0;pointer-events:none}
+#dMarks b{position:absolute;top:0;bottom:0;width:2px;background:#26385a}
+.dcard{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:linear-gradient(120deg,#2a2150,#16233a)}
+.dcard h2{margin:0}
+.dshare{white-space:pre;font:20px/1.3 monospace;margin:10px 0}
 .coverimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scale(1.12);transition:filter .25s linear}
 .cover.withimg{background:#05080f}
 #coverCv{transform:none}
@@ -121,13 +133,17 @@ tr.me td:first-child{color:var(--blue);font-weight:700}
 </head>
 <body>
 <header>
-  <h1>OYUN MÜZİĞİ QUIZ</h1>
+  <h1>VIDEOGAMEMUSICDLE</h1>
   <span class="dim" id="hdrInfo"></span>
 </header>
 <main>
 
   <!-- GİRİŞ -->
   <section id="home">
+    <div class="card dcard" style="margin-bottom:18px">
+      <div><h2 id="dHomeT"></h2><div class="dim" id="dHomeS"></div></div>
+      <button class="main" type="button" id="dOpen"></button>
+    </div>
     <div class="card" style="margin-bottom:18px">
       <label for="nameIn" style="margin-top:0">Adın</label>
       <input id="nameIn" maxlength="16" placeholder="Oyunda görünecek isim">
@@ -174,6 +190,38 @@ tr.me td:first-child{color:var(--blue);font-weight:700}
         <div class="row" style="margin-top:14px"><button class="main" id="createBtn">Oda kur</button></div>
         <div class="msg" id="createMsg"></div>
       </div>
+    </div>
+  </section>
+
+  <!-- GÜNLÜK -->
+  <section id="daily" class="hidden">
+    <div class="card" style="max-width:720px;margin:0 auto">
+      <div class="top" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+        <button type="button" id="dBack" style="min-height:38px;padding:6px 14px"></button>
+        <span class="pill" id="dNo"></span>
+        <span class="pill" id="dLeft"></span>
+        <label class="pill vol" id="dVolL"><span id="dVolT"></span> <input type="range" class="volIn" min="0" max="100" id="dVol"></label>
+      </div>
+      <div class="stage">
+        <div id="ytD"></div>
+        <div class="cover" id="dCover">
+          <img class="hidden" id="dImg" alt="">
+          <canvas class="coverimg hidden" id="dCv" style="transform:none"></canvas>
+          <div class="disc"></div>
+          <div class="genretag hidden" id="dGenre"></div>
+          <div class="status" id="dStatus"></div>
+          <div class="bar" style="position:relative"><i id="dBar"></i><span id="dMarks"></span></div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="main" type="button" id="dPlay" style="flex:0 0 auto"></button>
+        <div style="position:relative;flex:1 1 220px"><input id="dIn" autocomplete="off" maxlength="60"><div id="dSugg" class="sugg hidden"></div></div>
+        <button type="button" id="dGuess" style="flex:0 0 auto"></button>
+        <button type="button" id="dSkip" style="flex:0 0 auto"></button>
+      </div>
+      <div id="dRows" class="drows"></div>
+      <div class="result hidden" id="dRes"></div>
+      <p class="dim" id="dHelp" style="margin-bottom:0"></p>
     </div>
   </section>
 
@@ -258,7 +306,7 @@ hb.style.cssText = 'min-height:34px;padding:4px 12px;font-size:14px';
 hb.onclick = () => { try{ localStorage.setItem('vgq-lang', JSON.stringify(LANG === 'tr' ? 'en' : 'tr')); }catch(e){} location.reload(); };
 document.querySelector('header').appendChild(hb);
 if(LANG === 'tr') return;
-document.documentElement.lang = 'en'; document.title = 'Video Game Music Quiz';
+document.documentElement.lang = 'en'; document.title = 'Videogamemusicdle';
 const GEN = {'Platform':'Platformer','Aksiyon-macera':'Action-adventure','Açık dünya aksiyon':'Open-world action','Gizlilik':'Stealth','TPS (üçüncü şahıs nişancı)':'TPS (third-person shooter)','Bulmaca':'Puzzle','Strateji':'Strategy','Kule savunma':'Tower defense','Dövüş':'Fighting','Aksiyon':'Action','Yarış':'Racing','Spor':'Sports','Ritim':'Rhythm','Simülasyon':'Simulation','Hayatta kalma':'Survival','Korku':'Horror','Hikâye odaklı macera':'Story-driven adventure','Parti':'Party','Sonsuz koşu':'Endless runner'};
 const TEAM = {'Kırmızı':'Red','Mavi':'Blue','Yeşil':'Green'};
 const POW = {'Gizli kapak':'Hidden cover','Ayna':'Mirror','Casus':'Spy'};
@@ -712,7 +760,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const decode = s => { const t = document.createElement('textarea'); t.innerHTML = s; return t.value; };
 const shuffle = a => { for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const uniq = a => [...new Set(a.map(s=>s.trim()).filter(Boolean))];
-const show = id => { for(const s of ['home','lobby','game','end']) $(s).classList.toggle('hidden', s !== id); };
+const show = id => { for(const s of ['home','lobby','game','end','daily']) $(s).classList.toggle('hidden', s !== id); };
 
 let volume = LS.get('vgq-vol', 50);
 let pid = LS.get('vgq-pid', null);
@@ -1934,6 +1982,227 @@ $('nextBtn').onclick = () => { if(R.state === 'reveal') hostNext(); else if(R.st
 $('endBtn').onclick = () => { clearInterval(H.timer); clearTimeout(H.nextT); room.update({ state:'end' }); };
 
 $('hdrInfo').textContent = $('hdrInfo').textContent || games.length + ' oyun';
+
+/* ===== GÜNLÜK MOD: her gün herkese aynı şarkı, 6 hak ===== */
+const D_EN = window.VGQ_LANG === 'en';
+const T = (tr, en) => D_EN ? en : tr;
+const D_CLIPS = [1, 2, 4, 7, 11, 16];
+const D_PIX = [-1, 0, 0.12, 0.25, 0.4, 0.55]; // -1 = kapak gizli
+const D_BASE = Math.floor(Date.UTC(2026, 10, 30) / 864e5);
+const dDayNo = () => Math.floor((Date.now() + 3 * 3600e3) / 864e5) - D_BASE + 1; // İstanbul saatiyle
+const dHash = s => { let h = 2166136261; for(const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+const dRand = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const D_POOL = (() => { const a = uniq(DEFAULT_GAMES.split('\n')).filter(g => !HARD_GAMES.has(g)), r = dRand(2026); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; })();
+let D = null, dYt = null, dYtReady = false, dPend = 0, dStopT = null, dBarT = null, dLoading = false;
+const dSt = () => LS.get('vgq-daily', null);
+const dSave = () => LS.set('vgq-daily', { day:D.day, g:D.guesses, done:D.done, won:D.won });
+
+async function dPick(day){
+  const ok = t => t && t.id && !t.bad && ((t.down || 0) - (t.up || 0)) < 3;
+  for(let k = 0; k < 40; k++){
+    const g = D_POOL[(day * 7 + k) % D_POOL.length];
+    let items = null;
+    try{ items = (await db.ref('tracks/' + gkey(g) + '/items').once('value')).val(); }catch(e){}
+    const list = Object.values(items || {}).filter(ok).sort((a, b) => ((a.pri ?? 99) - (b.pri ?? 99)) || (a.id < b.id ? -1 : 1));
+    if(!list.length) continue;
+    const t = list[dHash('d' + day) % Math.min(3, list.length)];
+    const dur = t.dur || 180;
+    return { game:g, id:t.id, title:t.title || '', start:Math.max(0, Math.min(Math.floor(dur * 0.2), dur - 25)) };
+  }
+  return null;
+}
+
+function dRender(){
+  const n = D.guesses.length, fin = D.done;
+  const cur = Math.min(n, 5);
+  $('dNo').textContent = '#' + D.day;
+  $('dLeft').textContent = fin ? (D.won ? T('Bildin!', 'Got it!') : T('Bilemedin', 'Missed it')) : T('Hak: ', 'Tries: ') + (6 - n) + '/6';
+  $('dPlay').textContent = fin ? T('▶ Şarkıyı çal', '▶ Play song') : '▶ ' + T('Dinle', 'Listen') + ' (' + D_CLIPS[cur] + T(' sn)', ' s)');
+  $('dSkip').textContent = cur < 5 ? T('Atla (+', 'Skip (+') + (D_CLIPS[cur + 1] - D_CLIPS[cur]) + T(' sn)', ' s)') : T('Pes et', 'Give up');
+  for(const id of ['dIn', 'dGuess', 'dSkip']) $(id).disabled = fin;
+  $('dIn').closest('div').style.display = $('dGuess').style.display = $('dSkip').style.display = fin ? 'none' : '';
+  $('dRows').innerHTML = Array.from({ length:6 }, (_, i) => {
+    const g = D.guesses[i];
+    if(!g) return '<div class="' + (i === n && !fin ? 'cur' : '') + '">&nbsp;</div>';
+    const ic = { wrong:'✗', part:'≈', skip:'⏭', right:'✓' }[g.c];
+    const tx = g.c === 'skip' ? T('Atlandı', 'Skipped') : esc(g.t) + (g.c === 'part' ? ' <small>(' + T('seri doğru', 'right series') + ')</small>' : '');
+    return '<div class="' + g.c + '">' + ic + ' ' + tx + '</div>';
+  }).join('');
+  // kapak
+  const lvl = fin ? 2 : D_PIX[cur];
+  const has = $('dImg').complete && $('dImg').naturalWidth;
+  $('dCover').classList.toggle('withimg', !!has && lvl >= 0);
+  $('dCv').classList.toggle('hidden', !has || lvl < 0);
+  if(has && lvl >= 0) dPix(lvl >= 2 ? 1 : lvl);
+  $('dGenre').classList.toggle('hidden', !(fin || cur >= 3) || !GENRE[D.game]);
+  $('dGenre').textContent = 'Tür: ' + (GENRE[D.game] || '');
+  $('dMarks').innerHTML = D_CLIPS.slice(0, 5).map(c => '<b style="left:' + (c / 16 * 100) + '%"></b>').join('');
+  if(!fin) $('dStatus').textContent = n ? T('Tekrar dinle ya da tahmin et', 'Listen again or guess') : T('Dinle ve oyunu tahmin et', 'Listen and guess the game');
+  if(fin){
+    const sq = D.guesses.map(g => ({ wrong:'🟥', part:'🟨', skip:'⬛', right:'🟩' }[g.c])).join('') + '⬜'.repeat(6 - D.guesses.length);
+    const st = LS.get('vgq-dstats', {});
+    $('dStatus').textContent = D.game;
+    $('dRes').classList.remove('hidden');
+    $('dRes').innerHTML = '<div class="name">' + esc(D.game) + '</div><div class="dim">' + esc(decode(D.title)) + '</div>' +
+      '<div class="dshare">🔊' + sq + '</div>' +
+      '<div class="row" style="justify-content:center"><button class="main" type="button" id="dShare" style="flex:0 0 auto">' + T('Sonucu paylaş', 'Share result') + '</button>' +
+      '<a class="dim" style="flex:0 0 auto;align-self:center" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' + esc(D.id) + '">YouTube ↗</a></div>' +
+      '<p class="dim">' + T('Oynanan', 'Played') + ': ' + (st.played || 0) + ' · ' + T('Bilinen', 'Won') + ': ' + (st.wins || 0) + ' · ' + T('Seri', 'Streak') + ': ' + (st.streak || 0) + ' · ' + T('En iyi seri', 'Best streak') + ': ' + (st.best || 0) + '</p>' +
+      '<p>' + T('Sonraki şarkı', 'Next song in') + ': <b id="dCount"></b></p>';
+    $('dShare').onclick = async () => {
+      const txt = 'Videogamemusicdle #' + D.day + ' ' + (D.won ? D.guesses.length : 'X') + '/6\n🔊' + sq + '\n' + location.origin + '/#daily';
+      try{ if(navigator.share && /Mobi|Android|iPhone/i.test(navigator.userAgent)){ await navigator.share({ text:txt }); return; } }catch(e){ return; }
+      try{ await navigator.clipboard.writeText(txt); }catch(e){ const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+      $('dShare').textContent = T('Kopyalandı!', 'Copied!');
+    };
+    dCountdown();
+  } else $('dRes').classList.add('hidden');
+}
+function dCountdown(){
+  const el = $('dCount'); if(!el || !D || !D.done) return;
+  const ms = 864e5 - ((Date.now() + 3 * 3600e3) % 864e5);
+  const p = x => String(x).padStart(2, '0');
+  el.textContent = p(Math.floor(ms / 3600e3)) + ':' + p(Math.floor(ms / 60e3) % 60) + ':' + p(Math.floor(ms / 1e3) % 60);
+  if(ms < 1500){ setTimeout(dOpen, 2000); return; }
+  clearTimeout(dCountdown.t); dCountdown.t = setTimeout(dCountdown, 1000);
+}
+let dLastPx = '';
+function dPix(q){
+  const img = $('dImg'), cv = $('dCv');
+  const step = Math.min(PX.length - 1, Math.floor(q * PX.length));
+  const W = cv.clientWidth, Hh = cv.clientHeight; if(!W || !Hh || !img.naturalWidth) return;
+  const key = step + ':' + W + ':' + img.src; if(key === dLastPx) return; dLastPx = key;
+  const dpr = window.devicePixelRatio || 1; cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
+  const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height);
+  const s = Math.min(cv.width / img.naturalWidth, cv.height / img.naturalHeight);
+  const dw = img.naturalWidth * s, dh = img.naturalHeight * s, dx = (cv.width - dw) / 2, dy = (cv.height - dh) / 2;
+  const n = PX[step];
+  if(!n){ ctx.imageSmoothingEnabled = true; ctx.drawImage(img, dx, dy, dw, dh); return; }
+  const t = document.createElement('canvas');
+  t.width = n; t.height = Math.max(1, Math.round(n * img.naturalHeight / img.naturalWidth));
+  const tc = t.getContext('2d'); tc.imageSmoothingEnabled = true; tc.drawImage(img, 0, 0, t.width, t.height);
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(t, dx, dy, dw, dh);
+}
+
+function dStop(){
+  clearTimeout(dStopT); clearInterval(dBarT); dPend = 0;
+  try{ dYt && dYt.pauseVideo(); }catch(e){}
+  $('dCover').classList.remove('spin');
+}
+function dPlay(){
+  if(!D) return;
+  if(!dYtReady){ $('dStatus').textContent = T('Yükleniyor...', 'Loading...'); return; }
+  dStop();
+  const len = D.done ? 30 : D_CLIPS[Math.min(D.guesses.length, 5)];
+  dPend = len;
+  try{ dYt.setVolume(volume); if(volume > 0) dYt.unMute(); dYt.seekTo(D.start, true); dYt.playVideo(); }catch(e){}
+  $('dStatus').textContent = T('Çalıyor...', 'Playing...');
+  $('dBar').style.width = '0';
+}
+function dOnState(e){
+  if(e.data === YT.PlayerState.PLAYING && dPend){
+    const len = dPend, t0 = performance.now(); dPend = 0;
+    $('dCover').classList.add('spin');
+    clearInterval(dBarT);
+    dBarT = setInterval(() => { $('dBar').style.width = Math.min(100, (performance.now() - t0) / 1000 / (D.done ? len : 16) * 100) + '%'; }, 50);
+    clearTimeout(dStopT);
+    dStopT = setTimeout(() => { dStop(); $('dBar').style.width = (len / (D.done ? len : 16) * 100) + '%'; if(D && !D.done) $('dStatus').textContent = T('Oyun hangisi?', 'Which game?'); }, len * 1000);
+  }
+}
+function dFinish(won){
+  D.done = true; D.won = won;
+  const st = LS.get('vgq-dstats', {});
+  if(st.last !== D.day){
+    st.played = (st.played || 0) + 1;
+    if(won){ st.wins = (st.wins || 0) + 1; st.streak = st.last === D.day - 1 && st.lastWon ? (st.streak || 0) + 1 : 1; st.best = Math.max(st.best || 0, st.streak); }
+    else st.streak = 0;
+    st.last = D.day; st.lastWon = won;
+    LS.set('vgq-dstats', st);
+  }
+  dSave(); dStop(); dRender();
+}
+function dAdd(g){
+  if(!D || D.done) return;
+  D.guesses.push(g); dHideSugg();
+  if(g.c === 'right') dFinish(true);
+  else if(D.guesses.length >= 6) dFinish(false);
+  else { dSave(); dRender(); }
+}
+function dGuess(){
+  const v = $('dIn').value.trim(); if(!v || !D || D.done) return;
+  const l = answerLevel(v, D.game, true);
+  $('dIn').value = '';
+  dAdd({ t:v, c:l === 1 ? 'right' : l > 0 ? 'part' : 'wrong' });
+}
+// öneri listesi
+let dSL = [], dSI = -1;
+function dHideSugg(){ $('dSugg').classList.add('hidden'); dSL = []; dSI = -1; }
+function dShowSugg(){
+  const q = norm($('dIn').value), qs = q.replace(/ /g, '');
+  if(q.length < 2){ dHideSugg(); return; }
+  const sc = g => { const n = norm(g); if(n.startsWith(q)) return 0; if((' ' + n).includes(' ' + q)) return 1; if(n.includes(q) || n.replace(/ /g, '').includes(qs)) return 2; return 9; };
+  dSL = uniq([...games, ...DECOYS]).map(g => [g, sc(g)]).filter(x => x[1] < 9).sort((a, b) => a[1] - b[1] || a[0].length - b[0].length).slice(0, 7).map(x => x[0]);
+  dSI = -1;
+  if(!dSL.length){ dHideSugg(); return; }
+  $('dSugg').innerHTML = dSL.map((g, i) => '<div data-i="' + i + '">' + esc(g) + '</div>').join('');
+  $('dSugg').classList.remove('hidden');
+}
+$('dIn').oninput = dShowSugg;
+$('dIn').onblur = () => setTimeout(dHideSugg, 150);
+$('dSugg').onpointerdown = e => { const d = e.target.closest('[data-i]'); if(!d) return; e.preventDefault(); $('dIn').value = dSL[+d.dataset.i]; dHideSugg(); $('dIn').focus(); };
+$('dIn').onkeydown = e => {
+  const open = dSL.length > 0 && !$('dSugg').classList.contains('hidden');
+  if(open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')){ e.preventDefault(); dSI = (dSI + (e.key === 'ArrowDown' ? 1 : -1) + dSL.length) % dSL.length; [...$('dSugg').children].forEach((c, i) => c.classList.toggle('on', i === dSI)); return; }
+  if(e.key === 'Escape'){ dHideSugg(); return; }
+  if(e.key === 'Enter'){ if(open && dSI >= 0){ e.preventDefault(); $('dIn').value = dSL[dSI]; dHideSugg(); return; } dGuess(); }
+};
+$('dGuess').onclick = dGuess;
+$('dSkip').onclick = () => dAdd({ t:'', c:'skip' });
+$('dPlay').onclick = dPlay;
+$('dVol').addEventListener('input', () => { try{ dYt.setVolume(volume); if(volume > 0) dYt.unMute(); }catch(e){} });
+$('dBack').onclick = () => { dStop(); show('home'); if(location.hash) history.replaceState(null, '', location.pathname); };
+
+async function dOpen(){
+  if(dLoading) return; dLoading = true;
+  show('daily');
+  if(location.hash !== '#daily') history.replaceState(null, '', '#daily');
+  const day = dDayNo();
+  if(!D || D.day !== day){
+    dStop();
+    $('dStatus').textContent = T('Bugünün şarkısı hazırlanıyor...', "Preparing today's song...");
+    $('dRows').innerHTML = ''; $('dRes').classList.add('hidden');
+    const p = await dPick(day);
+    if(!p){ $('dStatus').textContent = T('Şarkı yüklenemedi, sayfayı yenile.', "Couldn't load the song, refresh the page."); dLoading = false; return; }
+    const s = dSt();
+    D = { day, ...p, guesses:[], done:false, won:false };
+    if(s && s.day === day){ D.guesses = s.g || []; D.done = !!s.done; D.won = !!s.won; }
+    $('dImg').classList.add('hidden'); $('dCv').classList.add('hidden'); $('dCover').classList.remove('withimg'); dLastPx = '';
+    $('dImg').onload = () => dRender();
+    fetchCover(D.game, D.id).then(u => { $('dImg').src = u; });
+    dYtReady = false;
+    const mk = () => {
+      if(dYt){ try{ dYt.cueVideoById({ videoId:D.id, startSeconds:D.start }); dYtReady = true; }catch(e){} return; }
+      dYt = new YT.Player('ytD', { width:'640', height:'360', videoId:D.id,
+        playerVars:{ controls:0, disablekb:1, playsinline:1, rel:0, iv_load_policy:3, fs:0, start:D.start },
+        events:{ onReady:() => { dYtReady = true; try{ dYt.setVolume(volume); }catch(e){} }, onStateChange:dOnState,
+          onError:() => { $('dStatus').textContent = T('Bu şarkı bu cihazda açılamadı', "This song couldn't be played on this device"); } } });
+    };
+    if(window.YT && YT.Player) mk(); else { const w = setInterval(() => { if(window.YT && YT.Player){ clearInterval(w); mk(); } }, 300); }
+  }
+  dRender();
+  dLoading = false;
+}
+$('dOpen').onclick = dOpen;
+$('dHomeT').textContent = T('Günlük şarkı', 'Daily song');
+$('dHomeS').textContent = T('Her gün herkese aynı oyun müziği. 6 hakkın var, her yanlışta biraz daha uzun dinlersin ve kapak biraz daha açılır.', 'Same game song for everyone, every day. 6 tries — each miss plays a little more and reveals more of the cover.');
+$('dOpen').textContent = (dSt() && dSt().day === dDayNo() && dSt().done ? T('Bugünün sonucu', "Today's result") : T('Bugünün şarkısı', "Today's song")) + ' #' + dDayNo();
+$('dBack').textContent = '← ' + T('Ana sayfa', 'Home');
+$('dVolT').textContent = T('Ses', 'Volume');
+$('dVol').setAttribute('aria-label', T('Müzik sesi', 'Music volume'));
+$('dIn').placeholder = T('Oyunun adını yaz', "Type the game's name");
+$('dGuess').textContent = T('Tahmin et', 'Guess');
+$('dHelp').textContent = T('Önce 1 saniye dinlersin. Her yanlış ya da atlamada daha uzun kısım çalar (1, 2, 4, 7, 11, 16 sn) ve kapak biraz daha netleşir; 4. hakta oyunun türü de görünür. Aynı seriden bir oyun yazarsan sarı olur ama hak sayılır.', 'You start with 1 second. Each wrong guess or skip plays more (1, 2, 4, 7, 11, 16 s) and sharpens the cover; the genre appears on the 4th try. A game from the right series turns yellow but still uses a try.');
+if(location.hash === '#daily' || location.hash === '#gunluk') dOpen();
 }
 </script>
 <script src="https://www.youtube.com/iframe_api"></script>
