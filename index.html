@@ -2353,7 +2353,7 @@ function eEnd(ans){
     '<p>' + T('Yarın tekrar oynayabilirsin', 'Play again tomorrow') + ' · <b id="eCount"></b></p>';
   eCountdown();
   $('eShare').onclick = async () => {
-    const txt = 'Videogamemusicdle ' + T('Sonsuz mod', 'Endless') + ' #' + dDayNo() + ': ' + E.score + '/' + E_MAX + ' 🔥\n' + location.origin + '/#endless';
+    const txt = 'Videogamemusicdle ' + T('Tek Hata', 'One Strike') + ' #' + dDayNo() + ': ' + E.score + '/' + E_MAX + ' 🔥\n' + location.origin + '/#onestrike';
     try{ if(navigator.share && /Mobi|Android|iPhone/i.test(navigator.userAgent)){ await navigator.share({ text:txt }); return; } }catch(e){ return; }
     try{ await navigator.clipboard.writeText(txt); }catch(e){ const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
     $('eShare').textContent = T('Kopyalandı!', 'Copied!');
@@ -2377,11 +2377,11 @@ function eShowDone(r){ // bugünkü hak kullanılmış
 function eStart(){
   if(D) try{ dStop(); }catch(e){}
   const r = eRec();
-  if(r){ if(location.hash !== '#endless') history.replaceState(null, '', '#endless'); eShowDone(r); return; }
+  if(r){ if(location.hash !== '#onestrike') history.replaceState(null, '', '#onestrike'); eShowDone(r); return; }
   E = { score:0, used:new Set(), cur:null, answered:true };
   eSaveRec(false);
   show('endless');
-  if(location.hash !== '#endless') history.replaceState(null, '', '#endless');
+  if(location.hash !== '#onestrike') history.replaceState(null, '', '#onestrike');
   $('eAgain').classList.add('hidden');
   eHead();
   try{ window.goatcounter && goatcounter.count({ path:'sonsuz-basladi', title:'Sonsuz mod başladı', event:true }); }catch(e){}
@@ -2414,7 +2414,7 @@ $('eAgain').onclick = () => { $('eAgain').classList.add('hidden'); eNext(); };
 $('eVol').addEventListener('input', () => { try{ eYt.setVolume(volume); if(volume > 0) eYt.unMute(); }catch(e){} });
 $('eBack').onclick = () => { eStopAudio(); if(E && !E.answered){ E.answered = true; eSaveRec(true); } eOpenLbl(); show('home'); if(location.hash) history.replaceState(null, '', location.pathname); };
 $('eOpen').onclick = eStart;
-$('eHomeT').textContent = T('Sonsuz mod', 'Endless mode');
+$('eHomeT').textContent = T('Tek Hata', 'One Strike');
 $('eHomeS').textContent = T('Tek kişilik, günde bir kez. Her zorluktan rastgele en fazla 10 şarkı; şık yok, joker yok, her şarkıda tek tahmin hakkın var ve ilk yanlışta oyun biter.', 'Solo, once a day. Up to 10 random songs of any difficulty — no choices, no jokers, one guess per song, and the first miss ends the run.');
 function eOpenLbl(){ const r = eRec(); $('eOpen').textContent = r ? T('Bugünkü skor', "Today's score") + ': ' + r.score + '/' + E_MAX : T('Başla', 'Start'); }
 eOpenLbl();
@@ -2426,7 +2426,7 @@ $('eGuess').textContent = T('Tahmin et', 'Guess');
 $('eTapBtn').textContent = T('Sesi açmak için dokun', 'Tap to enable sound');
 $('eAgain').textContent = T('Tekrar dene', 'Try again');
 $('eHelp').textContent = T('Her şarkı 16 saniye çalar. Kapak ilk 7 saniye görünmez; 7. saniyede çok bulanık, 11. saniyede biraz daha net çıkar. İstediğin an tek tahminini yap; yanlışsa ya da süre biterse oyun biter. En fazla 10 şarkı var ve günde bir kez oynanır; yarıda bırakırsan o anki skorun sayılır.', 'Each song plays for 16 seconds. The cover is hidden for the first 7 seconds, then appears very blurry, and a bit clearer at 11 seconds. Make your one guess any time; a miss or running out of time ends the run. Up to 10 songs, once a day; if you leave midway, your score so far counts.');
-if(location.hash === '#endless' || location.hash === '#sonsuz') eStart();
+if(['#onestrike', '#tekhata', '#endless', '#sonsuz'].includes(location.hash)) eStart();
 $('dOpen').addEventListener('click', () => { eStopAudio(); if(E && !E.answered){ E.answered = true; eSaveRec(true); } eOpenLbl(); });
 }
 </script>
