@@ -2229,7 +2229,7 @@ async function dOpen(){
   dLoading = false;
 }
 $('dOpen').onclick = dOpen;
-$('dHomeT').textContent = T('Günlük şarkı', 'Daily song');
+$('dHomeT').textContent = T('Günlük Şarkı', 'Daily Song');
 $('dHomeS').textContent = T('Her gün herkese aynı oyun müziği. 6 hakkın var, her yanlışta biraz daha uzun dinlersin ve kapak biraz daha açılır.', 'Same game song for everyone, every day. 6 tries — each miss plays a little more and reveals more of the cover.');
 $('dOpen').textContent = (dSt() && dSt().day === dDayNo() && dSt().done ? T('Bugünün sonucu', "Today's result") : T('Bugünün şarkısı', "Today's song")) + ' #' + dDayNo();
 $('dBack').textContent = '← ' + T('Ana sayfa', 'Home');
