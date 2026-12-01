@@ -144,6 +144,10 @@ tr.me td:first-child{color:var(--blue);font-weight:700}
       <div><h2 id="dHomeT"></h2><div class="dim" id="dHomeS"></div></div>
       <button class="main" type="button" id="dOpen"></button>
     </div>
+    <div class="card dcard" style="margin-bottom:18px;background:linear-gradient(120deg,#3a1d2e,#16233a)">
+      <div><h2 id="eHomeT"></h2><div class="dim" id="eHomeS"></div></div>
+      <button class="main" type="button" id="eOpen"></button>
+    </div>
     <div class="card" style="margin-bottom:18px">
       <label for="nameIn" style="margin-top:0">Adın</label>
       <input id="nameIn" maxlength="16" placeholder="Oyunda görünecek isim">
@@ -222,6 +226,36 @@ tr.me td:first-child{color:var(--blue);font-weight:700}
       <div id="dRows" class="drows"></div>
       <div class="result hidden" id="dRes"></div>
       <p class="dim" id="dHelp" style="margin-bottom:0"></p>
+    </div>
+  </section>
+
+  <!-- SONSUZ -->
+  <section id="endless" class="hidden">
+    <div class="card" style="max-width:720px;margin:0 auto">
+      <div class="top" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+        <button type="button" id="eBack" style="min-height:38px;padding:6px 14px"></button>
+        <span class="pill" id="eScore"></span>
+        <span class="pill" id="eBestL"></span>
+        <label class="pill vol"><span id="eVolT"></span> <input type="range" class="volIn" min="0" max="100" id="eVol"></label>
+      </div>
+      <div class="stage">
+        <div id="ytE"></div>
+        <div class="cover" id="eCover">
+          <img class="hidden" id="eImg" alt="">
+          <canvas class="coverimg hidden" id="eCv" style="transform:none"></canvas>
+          <div class="disc"></div>
+          <div class="status" id="eStatus"></div>
+          <div class="bar" style="position:relative"><i id="eBar"></i><span style="position:absolute;inset:0;pointer-events:none"><b style="position:absolute;top:0;bottom:0;width:2px;left:43.75%;background:#26385a"></b><b style="position:absolute;top:0;bottom:0;width:2px;left:68.75%;background:#26385a"></b></span></div>
+        </div>
+        <div class="unlock hidden" id="eTap"><button class="main" id="eTapBtn"></button></div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <div style="position:relative;flex:1 1 220px"><input id="eIn" autocomplete="off" maxlength="60" disabled><div id="eSugg" class="sugg hidden"></div></div>
+        <button class="main" type="button" id="eGuess" style="flex:0 0 auto" disabled></button>
+        <button type="button" id="eAgain" class="hidden" style="flex:0 0 auto"></button>
+      </div>
+      <div class="result hidden" id="eRes"></div>
+      <p class="dim" id="eHelp" style="margin-bottom:0"></p>
     </div>
   </section>
 
@@ -760,7 +794,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const decode = s => { const t = document.createElement('textarea'); t.innerHTML = s; return t.value; };
 const shuffle = a => { for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const uniq = a => [...new Set(a.map(s=>s.trim()).filter(Boolean))];
-const show = id => { for(const s of ['home','lobby','game','end','daily']) $(s).classList.toggle('hidden', s !== id); };
+const show = id => { for(const s of ['home','lobby','game','end','daily','endless']) $(s).classList.toggle('hidden', s !== id); };
 
 let volume = LS.get('vgq-vol', 50);
 let pid = LS.get('vgq-pid', null);
@@ -2205,6 +2239,175 @@ $('dIn').placeholder = T('Oyunun adını yaz', "Type the game's name");
 $('dGuess').textContent = T('Tahmin et', 'Guess');
 $('dHelp').textContent = T('Önce 1 saniye dinlersin. Her yanlış ya da atlamada daha uzun kısım çalar (1, 2, 4, 7, 11, 16 sn) ve kapak biraz daha netleşir; 4. hakta oyunun türü de görünür. Aynı seriden bir oyun yazarsan sarı olur ama hak sayılır.', 'You start with 1 second. Each wrong guess or skip plays more (1, 2, 4, 7, 11, 16 s) and sharpens the cover; the genre appears on the 4th try. A game from the right series turns yellow but still uses a try.');
 if(location.hash === '#daily' || location.hash === '#gunluk') dOpen();
+
+/* ===== SONSUZ MOD: tek kişilik, şıksız, jokersiz; her şarkıda tek tahmin, ilk yanlışta oyun biter ===== */
+// Şarkı günlük moddaki gibi 16 sn çalar; dilimler 0-1-2-4-7-11-16. Kapak sadece son 2 dilimde (7-11 ve 11-16 sn) günlük modun ilk iki bulanık haliyle görünür.
+const E_LEN = 16, E_COVER = [[7, 0], [11, 0.12]];
+let E = null, eYt = null, eYtReady = false, eTick = null, eT0 = 0, eWait = 0, eLastPx = '', eBusy = false;
+const eBest = () => LS.get('vgq-ebest', 0);
+function ePix(q){
+  const img = $('eImg'), cv = $('eCv');
+  const step = Math.min(PX.length - 1, Math.floor(q * PX.length));
+  const W = cv.clientWidth, Hh = cv.clientHeight; if(!W || !Hh || !img.naturalWidth) return;
+  const key = step + ':' + W + ':' + img.src; if(key === eLastPx) return; eLastPx = key;
+  const dpr = window.devicePixelRatio || 1; cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
+  const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height);
+  const s = Math.min(cv.width / img.naturalWidth, cv.height / img.naturalHeight);
+  const dw = img.naturalWidth * s, dh = img.naturalHeight * s, dx = (cv.width - dw) / 2, dy = (cv.height - dh) / 2;
+  const n = PX[step];
+  if(!n){ ctx.imageSmoothingEnabled = true; ctx.drawImage(img, dx, dy, dw, dh); return; }
+  const t = document.createElement('canvas');
+  t.width = n; t.height = Math.max(1, Math.round(n * img.naturalHeight / img.naturalWidth));
+  const tc = t.getContext('2d'); tc.imageSmoothingEnabled = true; tc.drawImage(img, 0, 0, t.width, t.height);
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(t, dx, dy, dw, dh);
+}
+function eCover(q){ // q < 0: kapak yok
+  const has = $('eImg').complete && $('eImg').naturalWidth;
+  const on = !!has && q >= 0;
+  $('eCover').classList.toggle('withimg', on);
+  $('eCv').classList.toggle('hidden', !on);
+  if(on) ePix(q);
+}
+function eStopAudio(){ clearInterval(eTick); eWait = 0; try{ eYt && eYt.pauseVideo(); }catch(e){} $('eCover').classList.remove('spin'); }
+function eHead(){
+  $('eScore').textContent = T('Seri: ', 'Streak: ') + (E ? E.score : 0);
+  $('eBestL').textContent = T('Rekor: ', 'Best: ') + eBest();
+}
+async function ePick(){
+  const ok = t => t && t.id && !t.bad && ((t.down || 0) - (t.up || 0)) < 3;
+  const pool = shuffle(uniq(DEFAULT_GAMES.split('\n')).filter(g => !E.used.has(g)));
+  for(const g of pool.slice(0, 25)){
+    let items = null;
+    try{ items = (await db.ref('tracks/' + gkey(g) + '/items').once('value')).val(); }catch(e){}
+    const list = Object.values(items || {}).filter(ok);
+    if(!list.length){ E.used.add(g); continue; }
+    const top = list.sort((a, b) => (a.pri ?? 99) - (b.pri ?? 99)).slice(0, 4);
+    const t = top[Math.floor(Math.random() * top.length)];
+    const dur = t.dur || 180, hi = Math.max(0, Math.min(dur / 3, dur - E_LEN - 5));
+    return { game:g, id:t.id, title:t.title || '', start:hi > 8 ? Math.floor(8 + Math.random() * (hi - 8)) : Math.floor(hi) };
+  }
+  return null;
+}
+async function eNext(){
+  if(eBusy) return; eBusy = true;
+  eStopAudio(); eCover(-1); eLastPx = '';
+  $('eRes').classList.add('hidden'); $('eBar').style.width = '0';
+  $('eIn').value = ''; $('eIn').disabled = $('eGuess').disabled = true;
+  $('eStatus').textContent = T('Şarkı hazırlanıyor...', 'Loading a song...');
+  const p = await ePick();
+  if(!p){ $('eStatus').textContent = T('Şarkı yüklenemedi, tekrar dene.', "Couldn't load a song, try again."); eBusy = false; $('eAgain').classList.remove('hidden'); return; }
+  E.cur = p; E.used.add(p.game); E.answered = false;
+  $('eImg').onload = null; $('eImg').src = '';
+  fetchCover(p.game, p.id).then(u => { if(E.cur === p) $('eImg').src = u; });
+  const go = () => { eYtReady = true; try{ eYt.setVolume(volume); if(volume > 0) eYt.unMute(); eYt.loadVideoById({ videoId:p.id, startSeconds:p.start }); }catch(e){} eWait = 1; };
+  if(!eYt){
+    eYt = new YT.Player('ytE', { width:'640', height:'360',
+      playerVars:{ controls:0, disablekb:1, playsinline:1, rel:0, iv_load_policy:3, fs:0 },
+      events:{ onReady:go, onStateChange:eOnState, onError:() => { if(E && E.cur && !E.answered){ eBusy = false; markBad(E.cur.game, E.cur.id); E.used.delete(E.cur.game); eNext(); } } } });
+  } else go();
+  $('eStatus').textContent = T('Yükleniyor...', 'Loading...');
+  clearTimeout(eNext.w); eNext.w = setTimeout(() => { if(eWait) $('eTap').classList.remove('hidden'); }, 3000);
+  eBusy = false;
+}
+function eOnState(e){
+  if(e.data !== YT.PlayerState.PLAYING || !eWait || !E || !E.cur || E.answered) return;
+  eWait = 0; $('eTap').classList.add('hidden');
+  eT0 = performance.now(); $('eCover').classList.add('spin');
+  $('eIn').disabled = $('eGuess').disabled = false; $('eIn').focus();
+  $('eStatus').textContent = T('Dinle ve oyunu yaz! Tek hakkın var.', 'Listen and type the game! One try only.');
+  clearInterval(eTick);
+  eTick = setInterval(() => {
+    const el = (performance.now() - eT0) / 1000;
+    $('eBar').style.width = Math.min(100, el / E_LEN * 100) + '%';
+    let q = -1; for(const [s, v] of E_COVER) if(el >= s) q = v;
+    eCover(q);
+    if(el >= E_LEN){ eEnd(null); }
+  }, 100);
+}
+function eGuess(){
+  const v = $('eIn').value.trim(); if(!v || !E || !E.cur || E.answered || $('eIn').disabled) return;
+  eEnd(v);
+}
+function eEnd(ans){
+  if(E.answered) return; E.answered = true;
+  clearInterval(eTick); eHideSugg();
+  $('eIn').disabled = $('eGuess').disabled = true;
+  const right = ans != null && answerLevel(ans, E.cur.game, true) === 1;
+  if(right){
+    E.score++; if(E.score > eBest()) LS.set('vgq-ebest', E.score); eHead();
+    eCover(1);
+    $('eStatus').textContent = T('Doğru! ', 'Correct! ') + E.cur.game;
+    setTimeout(eNext, 1800);
+    return;
+  }
+  eStopAudio(); eCover(1);
+  const rec = E.score > 0 && E.score >= eBest();
+  try{ window.goatcounter && goatcounter.count({ path:'sonsuz-bitti', title:'Sonsuz mod seri ' + E.score, event:true }); }catch(e){}
+  $('eStatus').textContent = E.cur.game;
+  $('eRes').classList.remove('hidden');
+  $('eRes').innerHTML = '<div class="dim">' + (ans == null ? T('Süre doldu', "Time's up") : T('Yanlış', 'Wrong') + ': ' + esc(ans)) + '</div>' +
+    '<div class="name">' + esc(E.cur.game) + '</div><div class="dim">' + esc(decode(E.cur.title)) + '</div>' +
+    '<p style="font-size:22px">' + T('Serin', 'Your streak') + ': <b>' + E.score + '</b>' + (rec ? ' 🏆 ' + T('Yeni rekor!', 'New best!') : ' · ' + T('Rekor', 'Best') + ': ' + eBest()) + '</p>' +
+    '<div class="row" style="justify-content:center"><button class="main" type="button" id="eRe" style="flex:0 0 auto">' + T('Tekrar oyna', 'Play again') + '</button>' +
+    '<button type="button" id="eShare" style="flex:0 0 auto">' + T('Paylaş', 'Share') + '</button></div>';
+  $('eRe').onclick = eStart;
+  $('eShare').onclick = async () => {
+    const txt = 'Videogamemusicdle ' + T('Sonsuz mod', 'Endless') + ': ' + E.score + ' 🔥\n' + location.origin + '/#endless';
+    try{ if(navigator.share && /Mobi|Android|iPhone/i.test(navigator.userAgent)){ await navigator.share({ text:txt }); return; } }catch(e){ return; }
+    try{ await navigator.clipboard.writeText(txt); }catch(e){ const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+    $('eShare').textContent = T('Kopyalandı!', 'Copied!');
+  };
+}
+function eStart(){
+  if(D) try{ dStop(); }catch(e){}
+  E = { score:0, used:new Set(), cur:null, answered:true };
+  show('endless');
+  if(location.hash !== '#endless') history.replaceState(null, '', '#endless');
+  $('eAgain').classList.add('hidden');
+  eHead();
+  try{ window.goatcounter && goatcounter.count({ path:'sonsuz-basladi', title:'Sonsuz mod başladı', event:true }); }catch(e){}
+  eNext();
+}
+// öneri listesi
+let eSL = [], eSI = -1;
+function eHideSugg(){ $('eSugg').classList.add('hidden'); eSL = []; eSI = -1; }
+$('eIn').oninput = () => {
+  const q = norm($('eIn').value), qs = q.replace(/ /g, '');
+  if(q.length < 2){ eHideSugg(); return; }
+  const sc = g => { const n = norm(g); if(n.startsWith(q)) return 0; if((' ' + n).includes(' ' + q)) return 1; if(n.includes(q) || n.replace(/ /g, '').includes(qs)) return 2; return 9; };
+  eSL = uniq([...games, ...DECOYS]).map(g => [g, sc(g)]).filter(x => x[1] < 9).sort((a, b) => a[1] - b[1] || a[0].length - b[0].length).slice(0, 7).map(x => x[0]);
+  eSI = -1;
+  if(!eSL.length){ eHideSugg(); return; }
+  $('eSugg').innerHTML = eSL.map((g, i) => '<div data-i="' + i + '">' + esc(g) + '</div>').join('');
+  $('eSugg').classList.remove('hidden');
+};
+$('eIn').onblur = () => setTimeout(eHideSugg, 150);
+$('eSugg').onpointerdown = e => { const d = e.target.closest('[data-i]'); if(!d) return; e.preventDefault(); $('eIn').value = eSL[+d.dataset.i]; eHideSugg(); $('eIn').focus(); };
+$('eIn').onkeydown = e => {
+  const open = eSL.length > 0 && !$('eSugg').classList.contains('hidden');
+  if(open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')){ e.preventDefault(); eSI = (eSI + (e.key === 'ArrowDown' ? 1 : -1) + eSL.length) % eSL.length; [...$('eSugg').children].forEach((c, i) => c.classList.toggle('on', i === eSI)); return; }
+  if(e.key === 'Escape'){ eHideSugg(); return; }
+  if(e.key === 'Enter'){ if(open && eSI >= 0){ e.preventDefault(); $('eIn').value = eSL[eSI]; eHideSugg(); return; } eGuess(); }
+};
+$('eGuess').onclick = eGuess;
+$('eTapBtn').onclick = () => { try{ eYt.unMute(); eYt.playVideo(); }catch(e){} $('eTap').classList.add('hidden'); };
+$('eAgain').onclick = () => { $('eAgain').classList.add('hidden'); eNext(); };
+$('eVol').addEventListener('input', () => { try{ eYt.setVolume(volume); if(volume > 0) eYt.unMute(); }catch(e){} });
+$('eBack').onclick = () => { eStopAudio(); if(E) E.answered = true; show('home'); if(location.hash) history.replaceState(null, '', location.pathname); };
+$('eOpen').onclick = eStart;
+$('eHomeT').textContent = T('Sonsuz mod', 'Endless mode');
+$('eHomeS').textContent = T('Tek kişilik. Şık yok, joker yok; her şarkıda tek tahmin hakkın var, ilk yanlışta oyun biter. Kaç şarkı üst üste bilebilirsin?', 'Solo. No choices, no jokers — one guess per song, and the first miss ends the run. How many in a row can you get?');
+$('eOpen').textContent = T('Başla', 'Start') + (eBest() ? ' · ' + T('Rekor', 'Best') + ': ' + eBest() : '');
+$('eBack').textContent = '← ' + T('Ana sayfa', 'Home');
+$('eVolT').textContent = T('Ses', 'Volume');
+$('eVol').setAttribute('aria-label', T('Müzik sesi', 'Music volume'));
+$('eIn').placeholder = T('Oyunun adını yaz', "Type the game's name");
+$('eGuess').textContent = T('Tahmin et', 'Guess');
+$('eTapBtn').textContent = T('Sesi açmak için dokun', 'Tap to enable sound');
+$('eAgain').textContent = T('Tekrar dene', 'Try again');
+$('eHelp').textContent = T('Her şarkı 16 saniye çalar. Kapak ilk 7 saniye görünmez; 7. saniyede çok bulanık, 11. saniyede biraz daha net çıkar. İstediğin an tek tahminini yap; yanlışsa ya da süre biterse oyun biter.', 'Each song plays for 16 seconds. The cover is hidden for the first 7 seconds, then appears very blurry, and a bit clearer at 11 seconds. Make your one guess any time; a miss or running out of time ends the run.');
+if(location.hash === '#endless' || location.hash === '#sonsuz') eStart();
+$('dOpen').addEventListener('click', () => { eStopAudio(); if(E) E.answered = true; });
 }
 </script>
 <script src="https://www.youtube.com/iframe_api"></script>
