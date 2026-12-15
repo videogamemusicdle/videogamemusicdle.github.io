@@ -217,7 +217,7 @@ tr.me td:first-child{color:var(--blue);font-weight:700}
     <div class="card" style="max-width:720px;margin:0 auto">
       <div class="top" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
         <button type="button" id="dBack" style="min-height:38px;padding:6px 14px"></button>
-        <span class="pill" id="dNo"></span>
+        <span class="dnav" style="display:inline-flex;gap:4px;align-items:center"><button type="button" id="dPrev" style="min-height:38px;padding:4px 12px">‹</button><select id="dSel" style="min-height:38px;width:auto;padding:4px 8px"></select><button type="button" id="dNext" style="min-height:38px;padding:4px 12px">›</button></span>
         <span class="pill" id="dLeft"></span>
         <label class="pill vol" id="dVolL"><span id="dVolT"></span> <input type="range" class="volIn" min="0" max="100" id="dVol"></label>
       </div>
@@ -2047,8 +2047,23 @@ const dHash = s => { let h = 2166136261; for(const c of String(s)) h = Math.imul
 const dRand = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const D_POOL = (() => { const a = uniq(DEFAULT_GAMES.split('\n')).filter(g => !HARD_GAMES.has(g)), r = dRand(2026); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; })();
 let D = null, dYt = null, dYtReady = false, dPend = 0, dStopT = null, dBarT = null, dLoading = false;
-const dSt = () => LS.get('vgq-daily', null);
-const dSave = () => LS.set('vgq-daily', { day:D.day, g:D.guesses, done:D.done, won:D.won });
+// Geçmiş günler: her günün durumu ayrı saklanır (eski tek günlük kayıt da içeri alınır)
+let dWant = 0;
+const dHist = () => { const h = LS.get('vgq-dhist', {}) || {}; const o = LS.get('vgq-daily', null); if(o && o.day && !h[o.day]) h[o.day] = { g:o.g, done:o.done, won:o.won }; return h; };
+const dSt = () => { const t = dDayNo(), s = dHist()[t]; return s ? { day:t, ...s } : null; };
+const dSave = () => { const h = dHist(); h[D.day] = { g:D.guesses, done:D.done, won:D.won }; LS.set('vgq-dhist', h); };
+function dNav(){
+  const t = dDayNo(), h = dHist(), sel = $('dSel');
+  if(sel.dataset.t !== t + ':' + JSON.stringify(h)){
+    sel.dataset.t = t + ':' + JSON.stringify(h);
+    let o = '';
+    for(let i = t; i >= 1; i--){ const x = h[i]; o += '<option value="' + i + '">#' + i + (i === t ? ' · ' + T('Bugün', 'Today') : '') + (x ? (x.done ? (x.won ? ' ✓' : ' ✗') : ' …') : '') + '</option>'; }
+    sel.innerHTML = o;
+  }
+  sel.value = String(D.day);
+  $('dPrev').disabled = D.day <= 1; $('dNext').disabled = D.day >= t;
+}
+function dGo(n){ const t = dDayNo(); n = Math.max(1, Math.min(t, n)); if(D && n === D.day) return; dWant = n; dOpen(); }
 
 async function dPick(day){
   const ok = t => t && t.id && !t.bad && ((t.down || 0) - (t.up || 0)) < 3;
@@ -2068,8 +2083,8 @@ async function dPick(day){
 function dRender(){
   const n = D.guesses.length, fin = D.done;
   const cur = Math.min(n, 5);
-  $('dNo').textContent = '#' + D.day;
-  $('dLeft').textContent = fin ? (D.won ? T('Bildin!', 'Got it!') : T('Bilemedin', 'Missed it')) : T('Hak: ', 'Tries: ') + (6 - n) + '/6';
+  dNav();
+  $('dLeft').textContent = (D.day < dDayNo() ? T('Arşiv · ', 'Archive · ') : '') + (fin ? (D.won ? T('Bildin!', 'Got it!') : T('Bilemedin', 'Missed it')) : T('Hak: ', 'Tries: ') + (6 - n) + '/6');
   $('dPlay').textContent = fin ? T('▶ Şarkıyı çal', '▶ Play song') : '▶ ' + T('Dinle', 'Listen') + ' (' + D_CLIPS[cur] + T(' sn)', ' s)');
   $('dSkip').textContent = cur < 5 ? T('Atla (+', 'Skip (+') + (D_CLIPS[cur + 1] - D_CLIPS[cur]) + T(' sn)', ' s)') : T('Pes et', 'Give up');
   for(const id of ['dIn', 'dGuess', 'dSkip']) $(id).disabled = fin;
@@ -2101,7 +2116,7 @@ function dRender(){
       '<div class="row" style="justify-content:center"><button class="main" type="button" id="dShare" style="flex:0 0 auto">' + T('Sonucu paylaş', 'Share result') + '</button>' +
       '<a class="dim" style="flex:0 0 auto;align-self:center" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' + esc(D.id) + '">YouTube ↗</a></div>' +
       '<p class="dim">' + T('Oynanan', 'Played') + ': ' + (st.played || 0) + ' · ' + T('Bilinen', 'Won') + ': ' + (st.wins || 0) + ' · ' + T('Seri', 'Streak') + ': ' + (st.streak || 0) + ' · ' + T('En iyi seri', 'Best streak') + ': ' + (st.best || 0) + '</p>' +
-      '<p>' + T('Sonraki şarkı', 'Next song in') + ': <b id="dCount"></b></p>';
+      (D.day === dDayNo() ? '<p>' + T('Sonraki şarkı', 'Next song in') + ': <b id="dCount"></b></p>' : '<p class="dim">' + T('Arşivden oynandı; istatistiklere ve seriye sayılmaz.', "Played from the archive; doesn't count toward stats or streak.") + '</p>');
     $('dShare').onclick = async () => {
       const txt = 'Videogamemusicdle #' + D.day + ' ' + (D.won ? D.guesses.length : 'X') + '/6\n🔊' + sq + '\n' + location.origin + '/#daily';
       try{ if(navigator.share && /Mobi|Android|iPhone/i.test(navigator.userAgent)){ await navigator.share({ text:txt }); return; } }catch(e){ return; }
@@ -2165,7 +2180,7 @@ function dOnState(e){
 function dFinish(won){
   D.done = true; D.won = won;
   const st = LS.get('vgq-dstats', {});
-  if(st.last !== D.day){
+  if(D.day === dDayNo() && st.last !== D.day){
     st.played = (st.played || 0) + 1;
     if(won){ st.wins = (st.wins || 0) + 1; st.streak = st.last === D.day - 1 && st.lastWon ? (st.streak || 0) + 1 : 1; st.best = Math.max(st.best || 0, st.streak); }
     else st.streak = 0;
@@ -2221,16 +2236,16 @@ async function dOpen(){
   show('daily');
   if(!dOpen.c){ dOpen.c = 1; try{ window.goatcounter && goatcounter.count({ path:'gunluk-acildi', title:'Günlük mod açıldı', event:true }); }catch(e){} }
   if(location.hash !== '#daily') history.replaceState(null, '', '#daily');
-  const day = dDayNo();
+  const day = Math.max(1, Math.min(dDayNo(), dWant || dDayNo()));
   if(!D || D.day !== day){
     dStop();
     $('dStatus').textContent = T('Bugünün şarkısı hazırlanıyor...', "Preparing today's song...");
     $('dRows').innerHTML = ''; $('dRes').classList.add('hidden');
     const p = await dPick(day);
     if(!p){ $('dStatus').textContent = T('Şarkı yüklenemedi, sayfayı yenile.', "Couldn't load the song, refresh the page."); dLoading = false; return; }
-    const s = dSt();
+    const s = dHist()[day];
     D = { day, ...p, guesses:[], done:false, won:false };
-    if(s && s.day === day){ D.guesses = s.g || []; D.done = !!s.done; D.won = !!s.won; }
+    if(s){ D.guesses = s.g || []; D.done = !!s.done; D.won = !!s.won; }
     $('dImg').classList.add('hidden'); $('dCv').classList.add('hidden'); $('dCover').classList.remove('withimg'); dLastPx = '';
     $('dImg').onload = () => dRender();
     fetchCover(D.game, D.id).then(u => { $('dImg').src = u; });
@@ -2247,7 +2262,10 @@ async function dOpen(){
   dRender();
   dLoading = false;
 }
-$('dOpen').onclick = dOpen;
+$('dOpen').onclick = () => { dWant = 0; dOpen(); };
+$('dPrev').onclick = () => D && dGo(D.day - 1);
+$('dNext').onclick = () => D && dGo(D.day + 1);
+$('dSel').onchange = () => dGo(+$('dSel').value);
 $('dHomeT').textContent = T('Günlük Şarkı', 'Daily Song');
 $('dHomeS').textContent = T('Her gün herkese aynı oyun müziği. 6 hakkın var, her yanlışta biraz daha uzun dinlersin ve kapak biraz daha açılır.', 'Same game song for everyone, every day. 6 tries — each miss plays a little more and reveals more of the cover.');
 $('dOpen').textContent = (dSt() && dSt().day === dDayNo() && dSt().done ? T('Bugünün sonucu', "Today's result") : T('Bugünün şarkısı', "Today's song")) + ' #' + dDayNo();
