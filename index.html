@@ -2080,6 +2080,15 @@ async function dPick(day){
   return null;
 }
 
+// Günün şarkısı veritabanına bir kez kilitlenir: ilk açan hesaplayıp yazar, sonra herkes aynı kaydı okur
+async function dLocked(day){
+  const ref = db.ref('daily/' + day);
+  try{ const v = (await ref.once('value')).val(); if(v && v.game && v.id) return v; }catch(e){}
+  const p = await dPick(day); if(!p) return null;
+  try{ await ref.set({ game:p.game, id:p.id, title:p.title || '', start:p.start }); return p; }
+  catch(e){ try{ const v = (await ref.once('value')).val(); if(v && v.game && v.id) return v; }catch(e2){} }
+  return p;
+}
 function dRender(){
   const n = D.guesses.length, fin = D.done;
   const cur = Math.min(n, 5);
@@ -2241,7 +2250,7 @@ async function dOpen(){
     dStop();
     $('dStatus').textContent = T('Bugünün şarkısı hazırlanıyor...', "Preparing today's song...");
     $('dRows').innerHTML = ''; $('dRes').classList.add('hidden');
-    const p = await dPick(day);
+    const p = await dLocked(day);
     if(!p){ $('dStatus').textContent = T('Şarkı yüklenemedi, sayfayı yenile.', "Couldn't load the song, refresh the page."); dLoading = false; return; }
     const s = dHist()[day];
     D = { day, ...p, guesses:[], done:false, won:false };
