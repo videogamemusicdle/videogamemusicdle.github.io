@@ -164,6 +164,12 @@ tr.me td:first-child{color:var(--blue);font-weight:700}
       <button class="main" type="button" id="eOpen"></button>
     </div>
     <div class="card" style="margin-bottom:18px">
+      <h2 id="sgT" style="margin-top:0"></h2>
+      <div class="dim" id="sgS" style="margin-bottom:10px"></div>
+      <div class="row"><input id="sgIn" maxlength="80" autocomplete="off" style="flex:1 1 220px"><button type="button" id="sgBtn" style="flex:0 0 auto"></button></div>
+      <div class="dim" id="sgMsg" style="margin-top:8px"></div>
+    </div>
+    <div class="card" style="margin-bottom:18px">
       <label for="nameIn" style="margin-top:0">Adın</label>
       <input id="nameIn" maxlength="16" placeholder="Oyunda görünecek isim">
     </div>
@@ -2125,6 +2131,7 @@ function dRender(){
       '<div class="row" style="justify-content:center"><button class="main" type="button" id="dShare" style="flex:0 0 auto">' + T('Sonucu paylaş', 'Share result') + '</button>' +
       '<a class="dim" style="flex:0 0 auto;align-self:center" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=' + esc(D.id) + '">YouTube ↗</a></div>' +
       '<p class="dim">' + T('Oynanan', 'Played') + ': ' + (st.played || 0) + ' · ' + T('Bilinen', 'Won') + ': ' + (st.wins || 0) + ' · ' + T('Seri', 'Streak') + ': ' + (st.streak || 0) + ' · ' + T('En iyi seri', 'Best streak') + ': ' + (st.best || 0) + '</p>' +
+      '<p id="dGlob" class="dim"></p>' +
       (D.day === dDayNo() ? '<p>' + T('Sonraki şarkı', 'Next song in') + ': <b id="dCount"></b></p>' : '<p class="dim">' + T('Arşivden oynandı; istatistiklere ve seriye sayılmaz.', "Played from the archive; doesn't count toward stats or streak.") + '</p>');
     $('dShare').onclick = async () => {
       const txt = 'Videogamemusicdle #' + D.day + ' ' + (D.won ? D.guesses.length : 'X') + '/6\n🔊' + sq + '\n' + location.origin + '/#daily';
@@ -2132,8 +2139,17 @@ function dRender(){
       try{ await navigator.clipboard.writeText(txt); }catch(e){ const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
       $('dShare').textContent = T('Kopyalandı!', 'Copied!');
     };
-    dCountdown();
+    dCountdown(); dGlobal(D.day);
   } else $('dRes').classList.add('hidden');
+}
+async function dGlobal(day){
+  let v = null; try{ v = (await db.ref('dstats/' + day).once('value')).val(); }catch(e){}
+  const el = $('dGlob'); if(!el || !v || !D || D.day !== day) return;
+  let tot = 0, win = 0, best = 0, bestN = 0;
+  for(const [k, n] of Object.entries(v)){ tot += n; if(k !== 'x'){ win += n; if(n > bestN){ bestN = n; best = +k; } } }
+  if(!tot) return;
+  const pct = Math.round(win / tot * 100);
+  el.textContent = T('Bu şarkıyı oynayanların %' + pct + "'i bildi (" + tot + ' kişi)', pct + '% of ' + tot + ' players got it') + (best ? T(' · en çok ' + best + '. denemede', ' · most on try ' + best) : '');
 }
 function dCountdown(){
   const el = $('dCount'); if(!el || !D || !D.done) return;
@@ -2188,6 +2204,7 @@ function dOnState(e){
 }
 function dFinish(won){
   D.done = true; D.won = won;
+  try{ db.ref('dstats/' + D.day + '/' + (won ? D.guesses.length : 'x')).transaction(c => (c || 0) + 1); }catch(e){}
   const st = LS.get('vgq-dstats', {});
   if(D.day === dDayNo() && st.last !== D.day){
     st.played = (st.played || 0) + 1;
@@ -2323,7 +2340,22 @@ function eHead(){
   $('eScore').textContent = T('Skor: ', 'Score: ') + (E ? E.score : 0) + '/' + E_MAX;
   $('eBestL').textContent = T('Rekor: ', 'Best: ') + eBest();
 }
+async function eLoadList(){
+  const ref = db.ref('strike/' + dDayNo());
+  try{ const v = (await ref.once('value')).val(); if(v){ const a = Object.values(v).filter(x => x && x.id); if(a.length) return a; } }catch(e){}
+  const list = []; E.used = new Set();
+  for(let i = 0; i < E_MAX + 2; i++){ const p = await eRandPick(); if(!p) break; E.used.add(p.game); list.push(p); }
+  if(!list.length) return list;
+  try{ await ref.set(list); return list; }
+  catch(e){ try{ const v = (await ref.once('value')).val(); if(v){ const a = Object.values(v).filter(x => x && x.id); if(a.length) return a; } }catch(e2){} }
+  return list;
+}
 async function ePick(){
+  if(!E.list) E.list = await eLoadList();
+  while(E.idx < E.list.length){ const p = E.list[E.idx++]; if(p && p.id) return p; }
+  return null;
+}
+async function eRandPick(){
   const ok = t => t && t.id && !t.bad && ((t.down || 0) - (t.up || 0)) < 3;
   const pool = shuffle(uniq(DEFAULT_GAMES.split('\n')).filter(g => !E.used.has(g)));
   for(const g of pool.slice(0, 25)){
@@ -2426,7 +2458,7 @@ function eStart(){
   if(D) try{ dStop(); }catch(e){}
   const r = eRec();
   if(r){ if(location.hash !== '#onestrike') history.replaceState(null, '', '#onestrike'); eShowDone(r); return; }
-  E = { score:0, used:new Set(), cur:null, answered:true };
+  E = { score:0, used:new Set(), cur:null, answered:true, list:null, idx:0 };
   eSaveRec(false);
   show('endless');
   if(location.hash !== '#onestrike') history.replaceState(null, '', '#onestrike');
@@ -2463,7 +2495,7 @@ $('eVol').addEventListener('input', () => { try{ eYt.setVolume(volume); if(volum
 $('eBack').onclick = () => { eStopAudio(); if(E && !E.answered){ E.answered = true; eSaveRec(true); } eOpenLbl(); show('home'); if(location.hash) history.replaceState(null, '', location.pathname); };
 $('eOpen').onclick = eStart;
 $('eHomeT').textContent = T('Tek Hata', 'One Strike');
-$('eHomeS').textContent = T('Tek kişilik, günde bir kez. Her zorluktan rastgele en fazla 10 şarkı; şık yok, joker yok, her şarkıda tek tahmin hakkın var ve ilk yanlışta oyun biter.', 'Solo, once a day. Up to 10 random songs of any difficulty — no choices, no jokers, one guess per song, and the first miss ends the run.');
+$('eHomeS').textContent = T('Tek kişilik, günde bir kez. Herkese aynı, her zorluktan en fazla 10 şarkı; şık yok, joker yok, her şarkıda tek tahmin hakkın var ve ilk yanlışta oyun biter.', 'Solo, once a day. The same up to 10 songs of any difficulty for everyone — no choices, no jokers, one guess per song, and the first miss ends the run.');
 function eOpenLbl(){ const r = eRec(); $('eOpen').textContent = r ? T('Bugünkü skor', "Today's score") + ': ' + r.score + '/' + E_MAX : T('Başla', 'Start'); }
 eOpenLbl();
 $('eBack').textContent = '← ' + T('Ana sayfa', 'Home');
@@ -2473,8 +2505,30 @@ $('eIn').placeholder = T('Oyunun adını yaz', "Type the game's name");
 $('eGuess').textContent = T('Tahmin et', 'Guess');
 $('eTapBtn').textContent = T('Sesi açmak için dokun', 'Tap to enable sound');
 $('eAgain').textContent = T('Tekrar dene', 'Try again');
-$('eHelp').textContent = T('Her şarkı 16 saniye çalar. Kapak ilk 7 saniye görünmez; 7. saniyede çok bulanık, 11. saniyede biraz daha net çıkar. İstediğin an tek tahminini yap; yanlışsa ya da süre biterse oyun biter. En fazla 10 şarkı var ve günde bir kez oynanır; yarıda bırakırsan o anki skorun sayılır.', 'Each song plays for 16 seconds. The cover is hidden for the first 7 seconds, then appears very blurry, and a bit clearer at 11 seconds. Make your one guess any time; a miss or running out of time ends the run. Up to 10 songs, once a day; if you leave midway, your score so far counts.');
+$('eHelp').textContent = T('Her şarkı 16 saniye çalar. Kapak ilk 7 saniye görünmez; 7. saniyede çok bulanık, 11. saniyede biraz daha net çıkar. İstediğin an tek tahminini yap; yanlışsa ya da süre biterse oyun biter. En fazla 10 şarkı var, o gün herkese aynı şarkılar gelir ve günde bir kez oynanır; yarıda bırakırsan o anki skorun sayılır.', 'Each song plays for 16 seconds. The cover is hidden for the first 7 seconds, then appears very blurry, and a bit clearer at 11 seconds. Make your one guess any time; a miss or running out of time ends the run. Up to 10 songs, the same for everyone that day, once a day; if you leave midway, your score so far counts.');
 if(['#onestrike', '#tekhata', '#endless', '#sonsuz'].includes(location.hash)) eStart();
+/* ===== OYUN ÖNERİ KUTUSU: öneriler veritabanında suggest/ altına yazılır, sadece site sahibi Firebase panelinden görür ===== */
+$('sgT').textContent = T('Oyun öner', 'Suggest a game');
+$('sgS').textContent = T('Listede olmasını istediğin bir oyun mu var? Yaz, inceleyip ekleyelim.', "Missing a game you'd like to see? Tell us and we'll take a look.");
+$('sgIn').placeholder = T('Oyunun adı', 'Game name');
+$('sgBtn').textContent = T('Gönder', 'Send');
+async function sgSend(){
+  const v = $('sgIn').value.trim().replace(/\s+/g, ' ');
+  if(v.length < 2){ $('sgMsg').textContent = T('Oyunun adını yaz.', 'Type the game name.'); return; }
+  if(games.some(g => norm(g) === norm(v))){ $('sgMsg').textContent = T('Bu oyun zaten listede 🙂', 'That game is already on the list 🙂'); return; }
+  const k = 'vgq-sg', today = dDayNo(), r = LS.get(k, {}) || {};
+  if(r.day === today && r.n >= 5){ $('sgMsg').textContent = T('Bugünlük yeterince öneri gönderdin, teşekkürler!', "You've sent enough suggestions today, thanks!"); return; }
+  $('sgBtn').disabled = true;
+  try{
+    await db.ref('suggest').push({ g:v, t:firebase.database.ServerValue.TIMESTAMP, l:D_EN ? 'en' : 'tr' });
+    LS.set(k, { day:today, n:(r.day === today ? r.n : 0) + 1 });
+    $('sgIn').value = ''; $('sgMsg').textContent = T('Teşekkürler! Önerin alındı.', 'Thanks! Your suggestion was sent.');
+    try{ window.goatcounter && goatcounter.count({ path:'oyun-onerisi', title:'Oyun önerisi', event:true }); }catch(e){}
+  }catch(e){ $('sgMsg').textContent = T('Gönderilemedi, sonra tekrar dene.', "Couldn't send, try again later."); }
+  $('sgBtn').disabled = false;
+}
+$('sgBtn').onclick = sgSend;
+$('sgIn').onkeydown = e => { if(e.key === 'Enter') sgSend(); };
 $('dOpen').addEventListener('click', () => { eStopAudio(); if(E && !E.answered){ E.answered = true; eSaveRec(true); } eOpenLbl(); });
 }
 </script>
