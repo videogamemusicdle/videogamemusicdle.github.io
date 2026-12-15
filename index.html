@@ -2149,7 +2149,7 @@ async function dGlobal(day){
   for(const [k, n] of Object.entries(v)){ tot += n; if(k !== 'x'){ win += n; if(n > bestN){ bestN = n; best = +k; } } }
   if(!tot) return;
   const pct = Math.round(win / tot * 100);
-  el.textContent = T('Bu şarkıyı oynayanların %' + pct + "'i bildi (" + tot + ' kişi)', pct + '% of ' + tot + ' players got it') + (best ? T(' · en çok ' + best + '. denemede', ' · most on try ' + best) : '');
+  el.textContent = T(tot + ' kişi oynadı · bilenler: %' + pct, tot + ' players · ' + pct + '% got it') + (best ? T(' · en çok ' + best + '. denemede', ' · most on try ' + best) : '');
 }
 function dCountdown(){
   const el = $('dCount'); if(!el || !D || !D.done) return;
